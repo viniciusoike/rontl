@@ -1,0 +1,25 @@
+Package: rontl
+Title: Access Data from Brazil's National Transport and Logistics
+    Observatory
+Version: 0.0.0.9000
+Authors@R: 
+    person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0009-0005-8015-9189"))
+Description: Search the catalog and download datasets from the National
+    Transport and Logistics Observatory (ONTL)
+    <https://ontl.infrasa.gov.br/>, maintained by Infra S.A.
+License: MIT + file LICENSE
+Depends: 
+    R (>= 4.1.0)
+Encoding: UTF-8
+Language: en-US
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Imports: 
+    cli,
+    httr2,
+    rlang,
+    tibble
