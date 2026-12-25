@@ -85,12 +85,111 @@ test_that("ontl_get() warns when rows are missing from the pages", {
   )
 })
 
+test_that("ontl_get() warns when a single page is short of rows", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) rows[-1, ]
+  )
+  expect_warning(
+    ontl_get("teste", int_ano = 2025),
+    "29",
+    class = "rontl_warning_incomplete"
+  )
+})
+
+test_that("ontl_get() warns when a record has no id", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) {
+      if (page == 2) {
+        rows$int_idateste[1] <- NA
+      }
+      rows
+    }
+  )
+  expect_warning(
+    rows <- suppressMessages(ontl_get("teste", int_ano = 2024)),
+    class = "rontl_warning_incomplete"
+  )
+  expect_equal(nrow(rows), 250)
+})
+
 test_that("ontl_get() does not sort by a column that is not an id", {
   views <- fake_rows[c("int_ano", "vhr_uf")]
   log <- local_fake_server(views, fake_types[c("int_ano", "vhr_uf")])
   rows <- ontl_get("vw_teste", int_ano = 2025)
   expect_equal(nrow(rows), 30)
   expect_null(log$queries[[1]]$order_by)
+})
+
+test_that("ontl_get() warns when a paged dataset has no id to sort by", {
+  views <- fake_rows[c("int_ano", "vhr_uf")]
+  local_fake_server(views, fake_types[c("int_ano", "vhr_uf")])
+  expect_warning(
+    suppressMessages(ontl_get("vw_teste", int_ano = 2024)),
+    "repeated or missing",
+    class = "rontl_warning_unsorted"
+  )
+})
+
+test_that("ontl_get() warns when pages overlap", {
+  # Page 2 repeats the last row of page 1 and skips its own first row.
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) {
+      if (page == 2) {
+        rows$int_idateste[1] <- 100L
+      }
+      rows
+    }
+  )
+  expect_warning(
+    suppressMessages(ontl_get("teste", int_ano = 2024)),
+    "repeated",
+    class = "rontl_warning_incomplete"
+  )
+})
+
+test_that("ontl_get() stops when the server ignores a filter on a later page", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    applied_on_page = \(applied, page) if (page == 1) applied else list()
+  )
+  expect_error(
+    suppressMessages(ontl_get("teste", int_ano = 2024)),
+    "int_ano",
+    class = "rontl_error_response"
+  )
+})
+
+test_that("ontl_get() stops when the rows lack a declared column", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) rows[names(rows) != "vhr_uf"]
+  )
+  expect_error(
+    ontl_get("teste", int_ano = 2025),
+    class = "rontl_error_response"
+  )
+})
+
+test_that("a query that is too long says how to split it", {
+  httr2::local_mocked_responses(function(req) {
+    if (grepl("/meta$", req$url)) {
+      return(httr2::response_json(body = list(types = as.list(fake_types))))
+    }
+    httr2::response(status_code = 414)
+  })
+  expect_error(
+    ontl_get("teste", int_idateste = 1:5000),
+    "Split long vectors",
+    class = "rontl_error_http"
+  )
 })
 
 # Filters --------------------------------------------------------------------
@@ -125,8 +224,25 @@ test_that("ontl_get() rejects values of the wrong type", {
   expect_error(ontl_get("teste", int_ano = 2024.5), "whole number")
   expect_error(ontl_get("teste", dte_dia = "01/05/2024"), "date")
   expect_error(ontl_get("teste", dte_dia = "2024-13-01"), "date")
+  expect_error(ontl_get("teste", int_ano = "2024.0"), "whole number")
   expect_error(ontl_get("teste", vhr_uf = TRUE), "vhr_uf")
   expect_error(ontl_get("teste", vhr_uf = list("SP")), "vhr_uf")
+})
+
+test_that("ontl_get() rejects impossible times", {
+  types <- c(
+    dtt_hora = "timestamp without time zone",
+    tme_hora = "time without time zone"
+  )
+  bad_stamp <- list(dtt_hora = "2024-05-01 99:99:99")
+  expect_error(format_filters(bad_stamp, types), "dtt_hora")
+  for (bad in list("nonsense", "25:00:00", "24:00:00.1", "12:60:00", 1230)) {
+    expect_error(format_filters(list(tme_hora = bad), types), "tme_hora")
+  }
+  expect_equal(
+    format_filters(list(tme_hora = "12:40:00"), types),
+    list(tme_hora = "12:40:00")
+  )
 })
 
 test_that("ontl_get() writes filter values the way the API expects", {
@@ -162,6 +278,37 @@ test_that("ontl_get() writes filter values the way the API expects", {
   expect_equal(sent$vhr_rodovia, "116")
   expect_equal(sent$dte_dia, "2024-05-01")
   expect_equal(sent$dtt_hora, "2024-05-01 10:30:00")
+})
+
+test_that("ontl_get() sends numbers and timestamps without losing digits", {
+  types <- c(
+    int_cod = "bigint",
+    flt_lat = "double precision",
+    dtt_hora = "timestamp without time zone"
+  )
+  dat <- data.frame(int_cod = "1", flt_lat = "1", dtt_hora = "1")
+  log <- local_fake_server(dat, types)
+  sent <- function(...) {
+    ontl_get("teste", ...)
+    query <- log$queries[[length(log$queries)]]
+    return(query[[...names()]])
+  }
+  expect_equal(sent(int_cod = "9007199254740993"), "9007199254740993")
+  expect_equal(sent(flt_lat = "0.12345678901234567"), "0.12345678901234567")
+  third <- 1 / 3
+  expect_identical(as.numeric(sent(flt_lat = third)), third)
+
+  stamp <- "2021-03-25 09:05:04.107"
+  parsed <- parse_types(data.frame(dtt_hora = stamp), types["dtt_hora"])
+  expect_equal(sent(dtt_hora = parsed$dtt_hora), stamp)
+
+  midnight <- as.POSIXct("2021-03-25", tz = "UTC")
+  expect_equal(
+    sent(dtt_hora = midnight + 1.43e-6),
+    "2021-03-25 00:00:00.000001"
+  )
+  # A fraction that rounds up to a whole second carries over.
+  expect_equal(sent(dtt_hora = midnight - 2e-7), "2021-03-25 00:00:00")
 })
 
 test_that("ontl_get() accepts filters spliced from a list", {

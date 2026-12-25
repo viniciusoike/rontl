@@ -54,6 +54,16 @@ test_that("ontl_read_bulk() stops at n_max rows", {
   expect_equal(nrow(ontl_read_bulk(path, n_max = 1)), 1)
 })
 
+test_that("ontl_read_bulk() keeps the report of malformed lines", {
+  skip_if_not_installed("readr")
+  path <- withr::local_tempfile(fileext = ".csv")
+  write_bulk_csv(c("a;b;c", "1;2;3", "1;2;3;4"), path)
+  expect_warning(rows <- ontl_read_bulk(path), "problems")
+  problems <- readr::problems(rows)
+  expect_equal(nrow(problems), 1)
+  expect_equal(problems$row, 3)
+})
+
 test_that("ontl_read_bulk() checks its arguments", {
   expect_error(ontl_read_bulk("nao_existe.csv"), "path")
   expect_error(ontl_read_bulk(1), "path")
@@ -62,12 +72,16 @@ test_that("ontl_read_bulk() checks its arguments", {
 })
 
 test_that("parse_text_number() detects the decimal mark of a column", {
-  expect_identical(parse_text_number(c("1,473", "2", NA)), c(1.473, 2, NA))
+  expect_identical(parse_text_number(c("1,47", "2", NA)), c(1.47, 2, NA))
   expect_identical(
     parse_text_number(c("0.0", "-23.5", "1.2E-4")),
     c(0, -23.5, 1.2e-4)
   )
   expect_identical(parse_text_number(c("-1", "116")), c(-1, 116))
+  # A leading zero or another count of decimals settles the doubt.
+  expect_identical(parse_text_number(c("0,293", "1,473")), c(0.293, 1.473))
+  expect_identical(parse_text_number(c("1,4", "1,473")), c(1.4, 1.473))
+  expect_identical(parse_text_number(c("0.0", "1.0E-4")), c(0, 1e-4))
 })
 
 test_that("parse_text_number() leaves ambiguous columns as text", {
@@ -75,6 +89,11 @@ test_that("parse_text_number() leaves ambiguous columns as text", {
     codes = c("0101", "8213"),
     mixed_marks = c("1,5", "1.5"),
     thousands = c("1.234.567", "2"),
+    # Three decimals, or a thousands separator?
+    maybe_thousands = c("1.234", "12.500", "7"),
+    maybe_thousands_comma = c("1,234", "-5,000"),
+    overflow = c("1.0E309", "1.0"),
+    underflow = c("1.0E-400", "1.0"),
     long_ids = "12345678901234567",
     words = c("116", "BR-116"),
     empty = c(NA_character_, NA_character_)

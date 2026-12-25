@@ -12,7 +12,8 @@ ontl_read_bulk(path, n_max = Inf)
 \item{n_max}{Maximum number of rows to read.}
 }
 \value{
-A tibble with one row per record.
+A tibble with one row per record. If readr warns about malformed
+lines, \code{readr::problems()} lists them.
 }
 \description{
 Reads a file saved by \code{\link[=ontl_download]{ontl_download()}}. Bulk files are
@@ -22,8 +23,9 @@ differ from the ones \code{\link[=ontl_meta]{ontl_meta()}} lists.
 \details{
 The decimal mark varies between files, so rontl detects it for each
 column. A column stays as text when the detection is not safe, for example
-when it mixes commas and points or holds codes with leading zeros. Dates
-also stay as text, because each file writes them in its own format.
+when it mixes commas and points, holds codes with leading zeros, or could
+be using thousands separators (\code{"1.234"} and nothing clearer). Dates also
+stay as text, because each file writes them in its own format.
 
 The whole file is read into memory. Use \code{n_max} to look at the first rows
 of a large one.

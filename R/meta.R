@@ -30,25 +30,34 @@ fetch_meta <- function(slug, call = rlang::caller_env()) {
     ontl_request(c("api/public/datasets", slug, "meta"), call = call),
     rontl_error_not_found = function(cnd) abort_no_dataset(slug, call)
   )
-  if (is.null(names(body)) || length(body$types) == 0) {
+  types <- body$types
+  ok <- length(types) > 0 &&
+    rlang::is_named(types) &&
+    all(vapply(types, \(type) rlang::is_string(type) && nzchar(type), NA))
+  if (!ok) {
     abort_response(call)
   }
   sample <- vapply(
-    names(body$types),
+    names(types),
     \(column) sample_text(body$sample[[column]]),
     character(1),
     USE.NAMES = FALSE
   )
   meta <- tibble::tibble(
-    column = names(body$types),
-    type = unlist(body$types, use.names = FALSE),
+    column = names(types),
+    type = unlist(types, use.names = FALSE),
     sample = sample
   )
   return(meta)
 }
 
+#' A sample value as text, exactly as stored
+#' @noRd
 sample_text <- function(x) {
-  return(if (is.numeric(x)) number_to_text(x) else text_or_na(x))
+  if (is.null(x)) {
+    return(NA_character_)
+  }
+  return(if (is.numeric(x)) number_to_text(x) else as.character(x))
 }
 
 abort_no_dataset <- function(slug, call) {
