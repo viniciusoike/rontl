@@ -77,3 +77,14 @@ test_that("parse_types() keeps integers beyond R's integer range", {
   dat <- data.frame(x = c(1, 5e9))
   expect_identical(parse_types(dat, c(x = "integer"))$x, c(1, 5e9))
 })
+
+test_that("parse_types() warns when whole numbers lose digits", {
+  # Beyond 2^53, neighbouring whole numbers become the same double.
+  dat <- data.frame(id = c(1, 9007199254740992))
+  expect_warning(
+    parse_types(dat, c(id = "bigint")),
+    "id",
+    class = "rontl_warning_precision"
+  )
+  expect_no_warning(parse_types(data.frame(id = 3e9), c(id = "bigint")))
+})
