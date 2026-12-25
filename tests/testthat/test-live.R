@@ -39,3 +39,17 @@ test_that("live: the server still refuses queries without a filter", {
     class = "rontl_error_filter_required"
   )
 })
+
+test_that("live: a small bulk file downloads and reads", {
+  skip_if_not_live()
+  skip_if_not_installed("readr")
+  # 1 MB, the smallest file in the catalog.
+  path <- suppressMessages(ontl_download(
+    "antaq_cargaconteinerizada",
+    dir = withr::local_tempdir()
+  ))
+  rows <- ontl_read_bulk(path)
+  expect_gt(nrow(rows), 1000)
+  expect_type(rows$Ano, "double")
+  expect_type(rows[["Peso Carga Conteinerizada"]], "double")
+})

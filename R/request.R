@@ -22,8 +22,17 @@ ontl_request <- function(
   call = rlang::caller_env()
 ) {
   req <- build_request(path, query, call)
+  resp <- with_connection_error(httr2::req_perform(req), call)
+  check_status(resp, call)
+  body <- parse_body(resp, simplify, call)
+  return(body)
+}
+
+#' Translate connection failures into a rontl error
+#' @noRd
+with_connection_error <- function(expr, call) {
   resp <- rlang::try_fetch(
-    httr2::req_perform(req),
+    expr,
     httr2_failure = function(cnd) {
       cli::cli_abort(
         c(
@@ -36,9 +45,7 @@ ontl_request <- function(
       )
     }
   )
-  check_status(resp, call)
-  body <- parse_body(resp, simplify, call)
-  return(body)
+  return(resp)
 }
 
 #' Build a request without sending it
