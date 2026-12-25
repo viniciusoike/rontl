@@ -78,3 +78,13 @@ test_that("the throttle option must be a positive number", {
     expect_error(ontl_catalog(), "rontl.requests_per_minute")
   }
 })
+
+test_that("retries keep the pace set for requests", {
+  busy <- function(...) httr2::response(status_code = 503, headers = list(...))
+  # The server's delay counts only when it is the longer one.
+  expect_equal(retry_delay(busy(`Retry-After` = "0"), pace = 1.2), 1.2)
+  expect_equal(retry_delay(busy(`Retry-After` = "30"), pace = 1.2), 30)
+  # NA hands the decision to the backoff, which also respects the pace.
+  expect_true(is.na(retry_delay(busy(), pace = 1.2)))
+  expect_gte(min(replicate(50, retry_backoff(1, pace = 10))), 10)
+})

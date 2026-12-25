@@ -28,3 +28,20 @@ check_slug <- function(slug, call = rlang::caller_env()) {
   }
   return(invisible(slug))
 }
+
+check_regex <- function(pattern, call = rlang::caller_env()) {
+  valid <- tryCatch(
+    {
+      suppressWarnings(grepl(pattern, ""))
+      TRUE
+    },
+    error = function(cnd) FALSE
+  )
+  if (!valid) {
+    cli::cli_abort(
+      "{.arg pattern} is not a valid regular expression: {.val {pattern}}.",
+      call = call
+    )
+  }
+  return(invisible(pattern))
+}
