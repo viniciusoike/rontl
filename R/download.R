@@ -36,6 +36,7 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
 
   cached <- file.path(dir, paste0(slug, c(".csv", ".zip")))
   cached <- cached[file.exists(cached) & !dir.exists(cached)]
+  cached <- cached[order(file.mtime(cached), decreasing = TRUE)]
   if (length(cached) > 0 && !overwrite) {
     saved_on <- format(file.mtime(cached[[1]]), "%Y-%m-%d")
     cli::cli_inform(c(
@@ -47,8 +48,9 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
   bulk_file <- find_bulk_file(slug)
   path <- file.path(dir, paste0(slug, ".", tools::file_ext(bulk_file)))
   download_bulk(bulk_file, path)
-  # ONTL may switch between CSV and ZIP. Only the new file stays.
-  file.remove(setdiff(cached, path))
+  # ONTL may switch between CSV and ZIP. An old file that cannot be removed
+  # does no harm, because the newest one is used.
+  suppressWarnings(file.remove(setdiff(cached, path)))
   return(path)
 }
 

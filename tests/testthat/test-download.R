@@ -100,6 +100,20 @@ test_that("a new file replaces one saved with another extension", {
   expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), path)
 })
 
+test_that("the newest file wins when both extensions are present", {
+  # An old file can survive a refresh, for example while a program holds it.
+  dir <- withr::local_tempdir()
+  csv <- file.path(dir, "dprf_acidenterodoviafederal.csv")
+  zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
+  file.create(csv, zip)
+  now <- Sys.time()
+  Sys.setFileTime(csv, now - 3600)
+  Sys.setFileTime(zip, now)
+  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), zip)
+  Sys.setFileTime(zip, now - 7200)
+  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), csv)
+})
+
 test_that("a folder with the file's name is not taken for the file", {
   local_bulk_server()
   dir <- withr::local_tempdir()
