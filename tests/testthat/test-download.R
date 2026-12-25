@@ -26,7 +26,7 @@ test_that("ontl_download() uses the rontl.cache_dir option by default", {
   dir <- withr::local_tempdir()
   withr::local_options(rontl.cache_dir = dir)
   path <- suppressMessages(ontl_download(crashes))
-  expect_equal(dirname(path), dir)
+  expect_equal(path, file.path(dir, "dprf_acidenterodoviafederal.csv"))
 })
 
 test_that("ontl_download() reuses a file without any request", {
