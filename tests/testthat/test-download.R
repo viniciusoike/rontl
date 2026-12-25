@@ -26,7 +26,7 @@ test_that("ontl_download() uses the rontl.cache_dir option by default", {
   dir <- withr::local_tempdir()
   withr::local_options(rontl.cache_dir = dir)
   path <- suppressMessages(ontl_download(crashes))
-  expect_equal(dirname(path), dir)
+  expect_equal(path, file.path(dir, "dprf_acidenterodoviafederal.csv"))
 })
 
 test_that("ontl_download() reuses a file without any request", {
@@ -59,6 +59,67 @@ test_that("a failed download keeps the old file and leaves no partial file", {
   )
   expect_equal(list.files(dir), basename(path))
   expect_equal(readLines(path), "old")
+})
+
+test_that("an incomplete response never replaces a saved file", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "dprf_acidenterodoviafederal.csv")
+  writeLines("old", path)
+  incomplete <- list(
+    partial = list(body = "a;b\r\n", status = 206),
+    no_content = list(body = "", status = 204),
+    empty = list(body = "", status = 200)
+  )
+  for (response in incomplete) {
+    local_bulk_server(body = response$body, status = response$status)
+    expect_error(
+      suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE)),
+      class = "rontl_error_response"
+    )
+    expect_equal(readLines(path), "old")
+  }
+})
+
+test_that("a file that is not a ZIP is not saved as one", {
+  local_bulk_server(body = "PK, but not really", bulk_file = "128.zip")
+  dir <- withr::local_tempdir()
+  expect_error(
+    suppressMessages(ontl_download(crashes, dir = dir)),
+    class = "rontl_error_response"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("a new file replaces one saved with another extension", {
+  local_bulk_server()
+  dir <- withr::local_tempdir()
+  zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
+  writeLines("old", zip)
+  path <- suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE))
+  expect_equal(list.files(dir), basename(path))
+  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), path)
+})
+
+test_that("the newest file wins when both extensions are present", {
+  # An old file can survive a refresh, for example while a program holds it.
+  dir <- withr::local_tempdir()
+  csv <- file.path(dir, "dprf_acidenterodoviafederal.csv")
+  zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
+  file.create(csv, zip)
+  now <- Sys.time()
+  Sys.setFileTime(csv, now - 3600)
+  Sys.setFileTime(zip, now)
+  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), zip)
+  Sys.setFileTime(zip, now - 7200)
+  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), csv)
+})
+
+test_that("a folder with the file's name is not taken for the file", {
+  local_bulk_server()
+  dir <- withr::local_tempdir()
+  dir.create(file.path(dir, "dprf_acidenterodoviafederal.zip"))
+  path <- suppressMessages(ontl_download(crashes, dir = dir))
+  expect_equal(readLines(path), c("a;b", "1;2"))
 })
 
 test_that("ontl_download() refuses a web page in place of a file", {

@@ -19,15 +19,16 @@ local_bulk_server <- function(
   body = "a;b\r\n1;2\r\n",
   status = 200,
   type = "text/csv",
+  bulk_file = "128.csv",
   env = parent.frame()
 ) {
   log <- new.env()
   log$urls <- character()
-  catalog <- readBin(
-    test_path("api", "gerencial", "tree.json"),
-    "raw",
-    n = 1e6
-  )
+  tree <- readLines(test_path("api", "gerencial", "tree.json"))
+  catalog <- charToRaw(paste(
+    sub("128.csv", bulk_file, tree, fixed = TRUE),
+    collapse = "\n"
+  ))
   httr2::local_mocked_responses(
     function(req) {
       httr2::response(
