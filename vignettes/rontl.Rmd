@@ -24,22 +24,13 @@ library(rontl)
 
 
 ``` r
-ports <- ontl_search("portuária")
-ports[c("slug", "name", "bulk_file")]
-#> # A tibble: 30 × 3
-#>    slug                               name                             bulk_file
-#>    <chr>                              <chr>                            <chr>    
-#>  1 dnit_kmviainteriornavegavel        Extensão (km) de hidrovias       <NA>     
-#>  2 dnit_instportuariapequenoporte     Instalações portuárias públicas… <NA>     
-#>  3 antaq_viaseconomicamentenavegaveis Vias economicamente navegáveis   <NA>     
-#>  4 dnit_kmhidroviassnv                Quilômetros de hidrovias por si… <NA>     
-#>  5 antaq_frota                        Frota de embarcações             <NA>     
-#>  6 anac_registrosaeronauticos         Aeronaves                        <NA>     
-#>  7 antaq_carga                        Toneladas transportadas em nave… 294.zip  
-#>  8 antaq_atracacaoembarcacao          Atracações de embarcações        292.csv  
-#>  9 cenipa_acidenteporocoreaeronave    Acidentes por aeronave           <NA>     
-#> 10 embraer_aeronaveproduzida          Aeronaves produzidas             <NA>     
-#> # ℹ 20 more rows
+waterways <- ontl_search("hidrovia")
+waterways[c("slug", "name", "bulk_file")]
+#> # A tibble: 2 × 3
+#>   slug                        name                                     bulk_file
+#>   <chr>                       <chr>                                    <chr>    
+#> 1 dnit_kmviainteriornavegavel Extensão (km) de hidrovias               <NA>     
+#> 2 dnit_kmhidroviassnv         Quilômetros de hidrovias por situação e… <NA>
 ```
 
 The `slug` identifies the dataset in the other functions. `ontl_catalog()` returns the whole list, and its `folder` column shows how ONTL organizes it.
@@ -81,11 +72,22 @@ Each filter is a column name and a value. Rows must match every filter.
 
 
 ``` r
-tolls <- ontl_get("antt_pracaspedagio", int_ano = 2024, vhr_uf = "SP")
-tolls[c("int_ano", "vhr_rodovia", "vhr_pracapedagio", "flt_km")]
-#> # A tibble: 0 × 4
-#> # ℹ 4 variables: int_ano <int>, vhr_rodovia <chr>, vhr_pracapedagio <chr>,
-#> #   flt_km <dbl>
+tolls <- ontl_get("antt_pracaspedagio", vhr_uf = "SP", vhr_situacao = "Ativo")
+tolls[c("vhr_rodovia", "vhr_pracapedagio", "flt_km", "vhr_sentido")]
+#> # A tibble: 73 × 4
+#>    vhr_rodovia vhr_pracapedagio                  flt_km vhr_sentido          
+#>    <chr>       <chr>                              <dbl> <chr>                
+#>  1 BR-381      1 Norte - Defasada (Mairiporã)      67.8 Decrescente          
+#>  2 BR-381      1 Norte (Mairiporã)                 65.7 Decrescente          
+#>  3 BR-381      1 Sul (Mairiporã)                   66.6 Crescente            
+#>  4 BR-381      2 (Vargem)                           7.3 Crescente/Decrescente
+#>  5 BR-116      São Lourenço da Serra              299.  Crescente/Decrescente
+#>  6 BR-116      Miracatu                           370.  Crescente/Decrescente
+#>  7 BR-116      Juquiá                             427.  Crescente/Decrescente
+#>  8 BR-116      Cajati                             486.  Crescente/Decrescente
+#>  9 BR-116      Barra do Turvo                     543.  Crescente/Decrescente
+#> 10 BR-116      Free Flow PPF001 Sul - PFS001 Sul  206   Crescente            
+#> # ℹ 63 more rows
 ```
 
 A vector matches any of its values. The API has no range filters, so select a period by listing its years.
@@ -107,7 +109,7 @@ aggregate(qtdmortos ~ ano, data = acre, FUN = sum)
 
 `clean = TRUE` removes the type prefix from column names. Filters always use the original names.
 
-This dataset also shows why it pays to read the values. Its column `classificacaoacidente` labels some fatal crashes "Sem Vítimas" (no victims), because the label only considers survivors.
+This dataset also shows why it pays to read the values. Its column `classificacaoacidente` labels many crashes with deaths "Sem Vítimas" (no victims).
 
 
 ``` r
@@ -118,7 +120,7 @@ aggregate(qtdmortos ~ classificacaoacidente, data = acre, FUN = sum)
 #> 3           Sem Vítimas        44
 ```
 
-To count deaths, add up `qtdmortos`.
+To count deaths, add up `qtdmortos` instead of counting the crashes labelled "Com Vítimas Fatais".
 
 ### What the API requires
 
