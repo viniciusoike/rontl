@@ -102,21 +102,19 @@ fetch_rows <- function(
 
   rows <- do.call(rbind, pages)
   rows <- rows[seq_len(min(nrow(rows), max_rows)), ]
-  if (n_pages > 1) {
-    check_pages(rows, n_rows, id = query$order_by, call)
-  }
+  check_rows(rows, n_rows, n_pages, id = query$order_by, call)
   return(rows)
 }
 
-#' Warn when the pages of a query may not add up to its result
+#' Warn when the rows received may not be the ones that match
 #'
 #' Rows can shift between pages while ONTL updates a dataset, or when nothing
 #' defines their order. The rows are kept, since a long download may still be
 #' useful, but never without a warning.
 #' @param id Name of the id column the query was sorted by, or `NULL`.
 #' @noRd
-check_pages <- function(rows, n_rows, id, call) {
-  if (is.null(id)) {
+check_rows <- function(rows, n_rows, n_pages, id, call) {
+  if (n_pages > 1 && is.null(id)) {
     cli::cli_warn(
       c(
         "This dataset has no id column, so some rows may be repeated or missing.",
@@ -126,9 +124,10 @@ check_pages <- function(rows, n_rows, id, call) {
       call = call
     )
   }
+  ids <- if (is.null(id)) integer() else rows[[id]]
   problem <- if (nrow(rows) != n_rows) {
     "Expected {n_rows} rows, but the server sent {nrow(rows)}."
-  } else if (!is.null(id) && is.unsorted(rows[[id]], strictly = TRUE)) {
+  } else if (anyNA(ids) || is.unsorted(ids, strictly = TRUE)) {
     "The server sent repeated or unsorted records, so others may be missing."
   }
   if (!is.null(problem)) {

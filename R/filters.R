@@ -118,8 +118,9 @@ format_dates <- function(x, type, column, call) {
   }
   x <- trimws(as.character(x))
   is_day <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)
-  is_moment <- grepl("^[0-9-]{10} [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$", x)
-  ok <- (is_day & !is.na(to_date(x))) | (is_moment & !is.na(to_datetime(x)))
+  is_moment <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2} ", x) &
+    is_time(substring(x, 12))
+  ok <- (is_day | is_moment) & !is.na(to_date(substring(x, 1, 10)))
   if (!all(ok)) {
     cli::cli_abort(
       c(
@@ -132,10 +133,15 @@ format_dates <- function(x, type, column, call) {
   return(x)
 }
 
+#' Is this text a time of day, from 00:00:00 to 23:59:59.999...?
+#' @noRd
+is_time <- function(x) {
+  return(grepl("^([01][0-9]|2[0-3])(:[0-5][0-9]){2}([.][0-9]+)?$", x))
+}
+
 format_times <- function(x, column, call) {
   x <- trimws(as.character(x))
-  is_time <- grepl("^[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$", x)
-  ok <- is_time & !is.na(to_datetime(paste("2000-01-01", x)))
+  ok <- is_time(x)
   if (!all(ok)) {
     cli::cli_abort(
       "The filter on {.field {column}} takes times such as {.val 12:40:00}, not {.val {x[!ok]}}.",
@@ -151,8 +157,9 @@ format_times <- function(x, column, call) {
 #' microseconds are rounded here.
 #' @noRd
 datetime_to_text <- function(x) {
-  micros <- round(as.numeric(x) * 1e6)
-  whole <- .POSIXct(micros %/% 1e6, tz = attr(x, "tzone"))
+  seconds <- floor(as.numeric(x))
+  micros <- round((as.numeric(x) - seconds) * 1e6)
+  whole <- .POSIXct(seconds + micros %/% 1e6, tz = attr(x, "tzone"))
   fraction <- sub("0+$", "", sprintf(".%06d", as.integer(micros %% 1e6)))
   text <- paste0(format(whole, "%Y-%m-%d %H:%M:%S"), fraction)
   return(sub("[.]$", "", text))

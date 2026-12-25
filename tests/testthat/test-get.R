@@ -85,6 +85,37 @@ test_that("ontl_get() warns when rows are missing from the pages", {
   )
 })
 
+test_that("ontl_get() warns when a single page is short of rows", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) rows[-1, ]
+  )
+  expect_warning(
+    ontl_get("teste", int_ano = 2025),
+    "29",
+    class = "rontl_warning_incomplete"
+  )
+})
+
+test_that("ontl_get() warns when a record has no id", {
+  local_fake_server(
+    fake_rows,
+    fake_types,
+    after_page = \(rows, page) {
+      if (page == 2) {
+        rows$int_idateste[1] <- NA
+      }
+      rows
+    }
+  )
+  expect_warning(
+    rows <- suppressMessages(ontl_get("teste", int_ano = 2024)),
+    class = "rontl_warning_incomplete"
+  )
+  expect_equal(nrow(rows), 250)
+})
+
 test_that("ontl_get() does not sort by a column that is not an id", {
   views <- fake_rows[c("int_ano", "vhr_uf")]
   log <- local_fake_server(views, fake_types[c("int_ano", "vhr_uf")])
@@ -205,7 +236,7 @@ test_that("ontl_get() rejects impossible times", {
   )
   bad_stamp <- list(dtt_hora = "2024-05-01 99:99:99")
   expect_error(format_filters(bad_stamp, types), "dtt_hora")
-  for (bad in list("nonsense", "25:00:00", 1230)) {
+  for (bad in list("nonsense", "25:00:00", "24:00:00.1", "12:60:00", 1230)) {
     expect_error(format_filters(list(tme_hora = bad), types), "tme_hora")
   }
   expect_equal(
@@ -255,9 +286,12 @@ test_that("ontl_get() sends numbers and timestamps without losing digits", {
     flt_lat = "double precision",
     dtt_hora = "timestamp without time zone"
   )
+  dat <- data.frame(int_cod = "1", flt_lat = "1", dtt_hora = "1")
+  log <- local_fake_server(dat, types)
   sent <- function(...) {
-    filters <- format_filters(list(...), types)
-    return(unlist(filters, use.names = FALSE))
+    ontl_get("teste", ...)
+    query <- log$queries[[length(log$queries)]]
+    return(query[[...names()]])
   }
   expect_equal(sent(int_cod = "9007199254740993"), "9007199254740993")
   expect_equal(sent(flt_lat = "0.12345678901234567"), "0.12345678901234567")
@@ -267,6 +301,14 @@ test_that("ontl_get() sends numbers and timestamps without losing digits", {
   stamp <- "2021-03-25 09:05:04.107"
   parsed <- parse_types(data.frame(dtt_hora = stamp), types["dtt_hora"])
   expect_equal(sent(dtt_hora = parsed$dtt_hora), stamp)
+
+  midnight <- as.POSIXct("2021-03-25", tz = "UTC")
+  expect_equal(
+    sent(dtt_hora = midnight + 1.43e-6),
+    "2021-03-25 00:00:00.000001"
+  )
+  # A fraction that rounds up to a whole second carries over.
+  expect_equal(sent(dtt_hora = midnight - 2e-7), "2021-03-25 00:00:00")
 })
 
 test_that("ontl_get() accepts filters spliced from a list", {
