@@ -79,6 +79,9 @@ format_filter <- function(x, type, column, call) {
   if (type == "date" || startsWith(type, "timestamp")) {
     return(format_dates(x, type, column, call))
   }
+  if (startsWith(type, "time ")) {
+    return(format_times(x, column, call))
+  }
   if (is.numeric(x) && !is_date) {
     return(number_to_text(x))
   }
@@ -88,8 +91,14 @@ format_filter <- function(x, type, column, call) {
 
 format_numbers <- function(x, whole, column, call) {
   is_date <- inherits(x, c("Date", "POSIXct"))
-  values <- if (is_date) NA else suppressWarnings(as.numeric(x))
-  ok <- all(is.finite(values)) && (!whole || all(values == round(values)))
+  if (is.character(x)) {
+    # Text is sent as written, so that long numbers keep every digit.
+    text <- trimws(x)
+    pattern <- if (whole) "^-?[0-9]+$" else "^-?[0-9]+([.][0-9]+)?$"
+    ok <- all(grepl(pattern, text))
+  } else {
+    ok <- !is_date && all(is.finite(x)) && (!whole || all(x == round(x)))
+  }
   if (!ok) {
     kind <- if (whole) "whole numbers" else "numbers"
     cli::cli_abort(
@@ -97,19 +106,20 @@ format_numbers <- function(x, whole, column, call) {
       call = call
     )
   }
-  return(number_to_text(values))
+  return(if (is.character(x)) text else number_to_text(x))
 }
 
 format_dates <- function(x, type, column, call) {
   if (inherits(x, "POSIXct") && type != "date") {
-    return(format(x, "%Y-%m-%d %H:%M:%S"))
+    return(datetime_to_text(x))
   }
   if (inherits(x, c("Date", "POSIXct"))) {
     return(format(x, "%Y-%m-%d"))
   }
   x <- trimws(as.character(x))
-  pattern <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?)?$"
-  ok <- grepl(pattern, x) & !is.na(as.Date(x, format = "%Y-%m-%d"))
+  is_day <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)
+  is_moment <- grepl("^[0-9-]{10} [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$", x)
+  ok <- (is_day & !is.na(to_date(x))) | (is_moment & !is.na(to_datetime(x)))
   if (!all(ok)) {
     cli::cli_abort(
       c(
@@ -120,4 +130,30 @@ format_dates <- function(x, type, column, call) {
     )
   }
   return(x)
+}
+
+format_times <- function(x, column, call) {
+  x <- trimws(as.character(x))
+  is_time <- grepl("^[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$", x)
+  ok <- is_time & !is.na(to_datetime(paste("2000-01-01", x)))
+  if (!all(ok)) {
+    cli::cli_abort(
+      "The filter on {.field {column}} takes times such as {.val 12:40:00}, not {.val {x[!ok]}}.",
+      call = call
+    )
+  }
+  return(x)
+}
+
+#' Timestamps as text, with fractional seconds when there are any
+#'
+#' `format()` truncates fractions, which turns .107 into .106, so the
+#' microseconds are rounded here.
+#' @noRd
+datetime_to_text <- function(x) {
+  micros <- round(as.numeric(x) * 1e6)
+  whole <- .POSIXct(micros %/% 1e6, tz = attr(x, "tzone"))
+  fraction <- sub("0+$", "", sprintf(".%06d", as.integer(micros %% 1e6)))
+  text <- paste0(format(whole, "%Y-%m-%d %H:%M:%S"), fraction)
+  return(sub("[.]$", "", text))
 }
