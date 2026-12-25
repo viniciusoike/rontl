@@ -35,7 +35,7 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
   check_string(dir)
 
   cached <- file.path(dir, paste0(slug, c(".csv", ".zip")))
-  cached <- cached[file.exists(cached)]
+  cached <- cached[file.exists(cached) & !dir.exists(cached)]
   if (length(cached) > 0 && !overwrite) {
     saved_on <- format(file.mtime(cached[[1]]), "%Y-%m-%d")
     cli::cli_inform(c(
@@ -47,6 +47,8 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
   bulk_file <- find_bulk_file(slug)
   path <- file.path(dir, paste0(slug, ".", tools::file_ext(bulk_file)))
   download_bulk(bulk_file, path)
+  # ONTL may switch between CSV and ZIP. Only the new file stays.
+  file.remove(setdiff(cached, path))
   return(path)
 }
 
@@ -100,7 +102,7 @@ download_bulk <- function(bulk_file, path, call = rlang::caller_env()) {
   cli::cli_inform(c("i" = "Downloading {.file {bulk_file}} from ONTL."))
   resp <- with_connection_error(perform_to_file(req, part), call)
   check_status(resp, call)
-  if (identical(httr2::resp_content_type(resp), "text/html")) {
+  if (!is_complete_file(resp, part, bulk_file)) {
     abort_response(call)
   }
 
@@ -109,6 +111,31 @@ download_bulk <- function(bulk_file, path, call = rlang::caller_env()) {
     cli::cli_abort("Could not save {.path {path}}.", call = call)
   }
   return(invisible(path))
+}
+
+#' Did the server send a whole file of the expected kind?
+#'
+#' curl already fails when a transfer ends before the announced size.
+#' @noRd
+is_complete_file <- function(resp, path, bulk_file) {
+  is_full <- httr2::resp_status(resp) == 200 && file.size(path) > 0
+  is_page <- identical(httr2::resp_content_type(resp), "text/html")
+  if (!is_full || is_page) {
+    return(FALSE)
+  }
+  return(tools::file_ext(bulk_file) != "zip" || is_zip(path))
+}
+
+#' Does a file open as a ZIP archive?
+#'
+#' The list of members sits at the end, so this also catches cut-off files.
+#' @noRd
+is_zip <- function(path) {
+  members <- tryCatch(
+    suppressWarnings(utils::unzip(path, list = TRUE)),
+    error = function(cnd) NULL
+  )
+  return(!is.null(members) && nrow(members) > 0)
 }
 
 #' Thin wrapper, so that tests can replace the transfer
@@ -127,8 +154,9 @@ perform_to_file <- function(req, path) {
 #'
 #' The decimal mark varies between files, so rontl detects it for each
 #' column. A column stays as text when the detection is not safe, for example
-#' when it mixes commas and points or holds codes with leading zeros. Dates
-#' also stay as text, because each file writes them in its own format.
+#' when it mixes commas and points, holds codes with leading zeros, or could
+#' be using thousands separators (`"1.234"` and nothing clearer). Dates also
+#' stay as text, because each file writes them in its own format.
 #'
 #' The whole file is read into memory. Use `n_max` to look at the first rows
 #' of a large one.
@@ -136,7 +164,8 @@ perform_to_file <- function(req, path) {
 #' @param path Path to a `.csv` file, or to a `.zip` file with one CSV.
 #' @param n_max Maximum number of rows to read.
 #'
-#' @return A tibble with one row per record.
+#' @return A tibble with one row per record. If readr warns about malformed
+#'   lines, `readr::problems()` lists them.
 #' @export
 #' @examplesIf interactive()
 #' path <- ontl_download("antaq_cargaconteinerizada")
@@ -160,14 +189,19 @@ ontl_read_bulk <- function(path, n_max = Inf) {
   )
   columns <- lapply(dat, parse_text_number)
   names(columns) <- trimws(names(dat))
-  return(tibble::new_tibble(columns, nrow = nrow(dat)))
+  rows <- tibble::new_tibble(columns, nrow = nrow(dat))
+  if (nrow(readr::problems(dat)) > 0) {
+    attr(rows, "problems") <- attr(dat, "problems")
+  }
+  return(rows)
 }
 
 #' Convert text to numbers when every value is one
 #'
 #' Accepts plain digits with either a comma or a point as the decimal mark,
-#' the same one in the whole column. Codes with leading zeros, thousands
-#' separators and ids too long for a double are left as text.
+#' the same one in the whole column. The column stays as text when a value
+#' may not be a number (codes with leading zeros), may use thousands
+#' separators, or does not fit in a double.
 #' @noRd
 parse_text_number <- function(x) {
   values <- unique(x[!is.na(x)])
@@ -176,8 +210,19 @@ parse_text_number <- function(x) {
   with_point <- all(
     grepl(paste0(digits, "([.][0-9]+)?(E-?[0-9]+)?$"), values)
   )
-  too_long <- any(nchar(gsub("[^0-9].*$", "", sub("^-", "", values))) > 15)
-  if (length(values) == 0 || too_long || !(with_comma || with_point)) {
+  if (length(values) == 0 || !(with_comma || with_point)) {
+    return(x)
+  }
+
+  # "1.234" alone can be 1.234 or 1,234. Any other shape settles it.
+  decimals <- values[!grepl("^-?[0-9]+$", values)]
+  ambiguous <- length(decimals) > 0 &&
+    all(grepl("^-?[1-9][0-9]{0,2}[.,][0-9]{3}$", decimals))
+  too_long <- any(nchar(sub("^-?([0-9]+).*$", "\\1", values)) > 15)
+  numbers <- as.numeric(sub(",", ".", values, fixed = TRUE))
+  is_zero <- grepl("^-?0([.,]0+)?(E-?[0-9]+)?$", values)
+  out_of_range <- any(is.infinite(numbers) | (numbers == 0 & !is_zero))
+  if (ambiguous || too_long || out_of_range) {
     return(x)
   }
   return(as.numeric(sub(",", ".", x, fixed = TRUE)))
