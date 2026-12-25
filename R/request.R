@@ -46,18 +46,20 @@ ontl_request <- function(
 build_request <- function(path, query, call) {
   # The server allows 60 requests per minute. One token at a time spaces
   # requests evenly, so a long download never sends a burst.
-  seconds_per_request <- 60 / requests_per_minute(call)
+  pace <- 60 / requests_per_minute(call)
   req <- httr2::request(ontl_base_url) |>
     httr2::req_url_path_append(path) |>
     httr2::req_url_query(!!!query, .multi = "explode") |>
     httr2::req_user_agent("R data client (httr2)") |>
     httr2::req_timeout(120)
   req <- req |>
-    httr2::req_throttle(capacity = 1, fill_time_s = seconds_per_request) |>
+    httr2::req_throttle(capacity = 1, fill_time_s = pace) |>
     httr2::req_retry(
       max_tries = 4,
       retry_on_failure = TRUE,
-      is_transient = is_transient
+      is_transient = is_transient,
+      after = function(resp) retry_delay(resp, pace),
+      backoff = function(tries) retry_backoff(tries, pace)
     ) |>
     httr2::req_error(is_error = function(resp) FALSE)
   return(req)
@@ -79,6 +81,21 @@ requests_per_minute <- function(call) {
 
 is_transient <- function(resp) {
   return(httr2::resp_status(resp) %in% c(429, 502, 503, 504))
+}
+
+#' Seconds to wait before a retry, when the server says how long
+#'
+#' httr2 throttles the first attempt only, so retries apply the pace here.
+#' @return Seconds, or `NA` to use `retry_backoff()`.
+#' @noRd
+retry_delay <- function(resp, pace) {
+  return(max(httr2::resp_retry_after(resp), pace))
+}
+
+#' Seconds to wait before a retry, when the server does not say
+#' @noRd
+retry_backoff <- function(tries, pace) {
+  return(max(stats::runif(1, min = 1, max = 2^tries), pace))
 }
 
 # Responses ------------------------------------------------------------------

@@ -61,6 +61,23 @@ test_that("a tree with an unknown shape gives a classed error", {
   expect_error(ontl_catalog(), class = "rontl_error_response")
 })
 
+test_that("a tree with malformed nodes gives a classed error", {
+  bodies <- c(
+    "[null]",
+    "[1]",
+    '[{"id":1,"type":"other","name":"x"}]',
+    '[{"id":1,"type":"dataset","name":"x","dataset":{"description":"y"}}]',
+    '[{"type":"dataset","name":"x","dataset":{"api_link":"y"}}]'
+  )
+  for (body in bodies) {
+    local_response(
+      headers = "Content-Type: application/json",
+      body = charToRaw(body)
+    )
+    expect_error(ontl_catalog(), class = "rontl_error_response")
+  }
+})
+
 test_that("ontl_search() matches names and descriptions", {
   with_mock_api({
     by_name <- ontl_search("ped\u00e1gio")
@@ -76,6 +93,20 @@ test_that("ontl_search() ignores case and accents", {
     plain <- ontl_search("PEDAGIO")
   })
   expect_equal(plain, accented)
+})
+
+test_that("ontl_search() matches accents typed as combining marks", {
+  # Text copied from some programs has "a" plus U+0301 instead of U+00E1.
+  with_mock_api({
+    composed <- ontl_search("ped\u00e1gio")
+    combining <- ontl_search("peda\u0301gio")
+  })
+  expect_equal(combining, composed)
+})
+
+test_that("ontl_search() rejects an invalid expression before any request", {
+  httr2::local_mocked_responses(function(req) stop("unexpected request"))
+  expect_error(ontl_search("["), "pattern.*regular expression")
 })
 
 test_that("ontl_search() accepts regular expressions", {
