@@ -31,7 +31,7 @@ VignetteBuilder: knitr
 Config/Needs/website: pkgdown
 Imports: 
     cli,
-    httr2 (>= 1.1.0),
+    httr2 (>= 1.2.2),
     jsonlite,
     rlang,
     tibble

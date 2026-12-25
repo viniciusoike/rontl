@@ -61,3 +61,20 @@ check_flag <- function(
   }
   return(invisible(x))
 }
+
+check_regex <- function(pattern, call = rlang::caller_env()) {
+  valid <- tryCatch(
+    {
+      suppressWarnings(grepl(pattern, ""))
+      TRUE
+    },
+    error = function(cnd) FALSE
+  )
+  if (!valid) {
+    cli::cli_abort(
+      "{.arg pattern} is not a valid regular expression: {.val {pattern}}.",
+      call = call
+    )
+  }
+  return(invisible(pattern))
+}

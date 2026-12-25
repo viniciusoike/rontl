@@ -34,9 +34,10 @@ ontl_catalog <- function() {
 #' @export
 ontl_search <- function(pattern) {
   check_string(pattern)
+  pattern <- strip_accents(pattern)
+  check_regex(pattern)
   catalog <- fetch_catalog()
 
-  pattern <- strip_accents(pattern)
   in_name <- grepl(pattern, strip_accents(catalog$name), ignore.case = TRUE)
   in_description <- grepl(
     pattern,
@@ -54,7 +55,7 @@ fetch_catalog <- function(call = rlang::caller_env()) {
   if (!is.list(tree) || !is.null(names(tree))) {
     abort_response(call)
   }
-  entries <- flatten_nodes(tree)
+  entries <- flatten_nodes(tree, call = call)
 
   text <- function(field) {
     values <- vapply(entries, \(x) text_or_na(x[[field]]), character(1))
@@ -79,10 +80,14 @@ fetch_catalog <- function(call = rlang::caller_env()) {
 #'
 #' @param nodes List of nodes, each a folder or a dataset.
 #' @param folder Names of the folders above `nodes`.
+#' @param call Environment for the error raised by an unexpected node.
 #' @return A flat list with one element per dataset.
 #' @noRd
-flatten_nodes <- function(nodes, folder = character()) {
+flatten_nodes <- function(nodes, folder = character(), call) {
   entries <- lapply(nodes, function(node) {
+    if (!is_node(node)) {
+      abort_response(call)
+    }
     if (identical(node$type, "dataset")) {
       fields <- c(
         "api_link",
@@ -100,9 +105,24 @@ flatten_nodes <- function(nodes, folder = character()) {
       )
       return(list(entry))
     }
-    return(flatten_nodes(node$children, c(folder, node$name)))
+    return(flatten_nodes(node$children, c(folder, node$name), call))
   })
   return(unlist(entries, recursive = FALSE))
+}
+
+#' Is this a folder, or a dataset with an id and a slug?
+#' @noRd
+is_node <- function(node) {
+  if (!is.list(node) || !rlang::is_string(node$name)) {
+    return(FALSE)
+  }
+  is_folder <- identical(node$type, "folder")
+  is_dataset <- identical(node$type, "dataset") &&
+    rlang::is_integerish(node$id, n = 1) &&
+    is.list(node$dataset) &&
+    rlang::is_string(node$dataset$api_link) &&
+    nzchar(node$dataset$api_link)
+  return(is_folder || is_dataset)
 }
 
 # Text helpers ---------------------------------------------------------------
@@ -117,6 +137,9 @@ text_or_na <- function(x) {
 }
 
 #' Replace accented Portuguese letters with plain ones
+#'
+#' Handles both ways Unicode writes an accent: as one letter, or as a plain
+#' letter followed by a combining mark.
 #' @noRd
 strip_accents <- function(x) {
   accented <- paste0(
@@ -124,5 +147,6 @@ strip_accents <- function(x) {
     "\u00c1\u00c0\u00c2\u00c3\u00c9\u00ca\u00cd\u00d3\u00d4\u00d5\u00da\u00dc\u00c7"
   )
   plain <- "aaaaeeiooouucAAAAEEIOOOUUC"
-  return(chartr(accented, plain, x))
+  x <- chartr(accented, plain, x)
+  return(gsub("[\u0300-\u036f]", "", x))
 }
