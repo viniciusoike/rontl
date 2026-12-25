@@ -108,6 +108,23 @@ check_status <- function(resp, call) {
     )
   }
   detail <- server_message(resp)
+  if (status == 400 && grepl("filtro", if (is.null(detail)) "" else detail)) {
+    cli::cli_abort(
+      "ONTL requires at least one filter for this dataset.",
+      class = "rontl_error_filter_required",
+      call = call
+    )
+  }
+  if (status == 414) {
+    cli::cli_abort(
+      c(
+        "The query is too long for the ONTL server (HTTP 414).",
+        "i" = "Split long vectors of filter values into several calls."
+      ),
+      class = "rontl_error_http",
+      call = call
+    )
+  }
   cli::cli_abort(
     c(
       "The ONTL server returned an error (HTTP {status}).",

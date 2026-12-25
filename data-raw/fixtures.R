@@ -71,3 +71,23 @@ record("public/datasets/dprf_acidenterodoviafederal/meta")
 record("public/datasets/dprf_vitimasemacidentesrodoviasfederais/meta")
 record("public/datasets/cenipa_acidenteporocoreaeronave/meta")
 record("public/datasets/nao_existe/meta")
+
+# Rows --------------------------------------------------------------------
+
+crashes <- "public/datasets/dprf_acidenterodoviafederal"
+by_id <- "order_by=int_idaacidenterodoviafederal&order_dir=asc"
+
+record(paste0(
+  crashes,
+  "?int_ano=2025&vhr_uf=AC&",
+  by_id,
+  "&per_page=3&page=1"
+))
+record(paste0(
+  crashes,
+  "?int_ano%5B%5D=2024&int_ano%5B%5D=2025&vhr_uf=AC&",
+  by_id,
+  "&per_page=2&page=1"
+))
+record(paste0(crashes, "?int_ano=1900&", by_id, "&per_page=1000&page=1"))
+record(paste0(crashes, "?", by_id, "&per_page=1000&page=1"))
