@@ -14,11 +14,13 @@ on:
 
 name: live-tests.yaml
 
-permissions: read-all
+permissions:
+  contents: read
 
-# One run at a time, to stay under the server's rate limit.
+# One run at a time for each trigger, so that a manual or PR run never takes
+# the place of the weekly one.
 concurrency:
-  group: live-tests
+  group: live-tests-${{ github.event_name }}
 
 jobs:
   live-tests:
