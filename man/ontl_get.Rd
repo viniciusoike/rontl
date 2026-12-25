@@ -24,7 +24,8 @@ Filters always use the original names.}
 }
 \value{
 A tibble with one row per record, sorted by the dataset's id
-column when it has one. Column types follow the types listed by
+column. Datasets without an id, such as the yearbook, keep the server's
+order, and \code{ontl_get()} warns when they need more than one request. Column types follow the types listed by
 \code{\link[=ontl_meta]{ontl_meta()}}. Timestamps are labelled UTC, but hold the clock time sent
 by the API, which does not state a time zone.
 }

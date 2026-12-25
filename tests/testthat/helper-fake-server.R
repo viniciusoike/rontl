@@ -9,6 +9,7 @@ local_fake_server <- function(
   cap = 100,
   source_type = "table",
   after_page = NULL,
+  applied_on_page = NULL,
   env = parent.frame()
 ) {
   log <- new.env()
@@ -52,6 +53,9 @@ local_fake_server <- function(
     on_page <- rows[ceiling(index / per_page) == page, , drop = FALSE]
     if (!is.null(after_page)) {
       on_page <- after_page(on_page, page)
+    }
+    if (!is.null(applied_on_page)) {
+      applied <- applied_on_page(applied, page)
     }
     body <- list(
       meta = list(

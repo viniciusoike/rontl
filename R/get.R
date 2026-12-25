@@ -29,7 +29,8 @@ max_per_page <- 1000
 #'   Filters always use the original names.
 #'
 #' @return A tibble with one row per record, sorted by the dataset's id
-#'   column when it has one. Column types follow the types listed by
+#'   column. Datasets without an id, such as the yearbook, keep the server's
+#'   order, and `ontl_get()` warns when they need more than one request. Column types follow the types listed by
 #'   [ontl_meta()]. Timestamps are labelled UTC, but hold the clock time sent
 #'   by the API, which does not state a time zone.
 #' @export
@@ -76,8 +77,12 @@ fetch_rows <- function(
     order_params(names(types)),
     per_page = min(max_rows, max_per_page)
   )
-  first <- fetch_page(slug, query, 1, types, call)
-  check_applied(first$filters, filters, call)
+  request_page <- function(page) {
+    result <- fetch_page(slug, query, page, types, call)
+    check_applied(result$filters, filters, call)
+    return(result)
+  }
+  first <- request_page(1)
 
   n_rows <- min(first$total, max_rows)
   n_pages <- ceiling(n_rows / first$per_page)
@@ -90,24 +95,53 @@ fetch_rows <- function(
     cli::cli_progress_bar("Downloading pages", total = n_pages)
     cli::cli_progress_update()
     for (page in seq(2, n_pages)) {
-      pages[[page]] <- fetch_page(slug, query, page, types, call)$rows
+      pages[[page]] <- request_page(page)$rows
       cli::cli_progress_update()
     }
   }
 
   rows <- do.call(rbind, pages)
   rows <- rows[seq_len(min(nrow(rows), max_rows)), ]
-  if (nrow(rows) != n_rows) {
+  if (n_pages > 1) {
+    check_pages(rows, n_rows, id = query$order_by, call)
+  }
+  return(rows)
+}
+
+#' Warn when the pages of a query may not add up to its result
+#'
+#' Rows can shift between pages while ONTL updates a dataset, or when nothing
+#' defines their order. The rows are kept, since a long download may still be
+#' useful, but never without a warning.
+#' @param id Name of the id column the query was sorted by, or `NULL`.
+#' @noRd
+check_pages <- function(rows, n_rows, id, call) {
+  if (is.null(id)) {
     cli::cli_warn(
       c(
-        "Expected {n_rows} rows, but the server sent {nrow(rows)}.",
+        "This dataset has no id column, so some rows may be repeated or missing.",
+        "i" = "Use filters that match at most {max_per_page} rows per call to avoid this."
+      ),
+      class = "rontl_warning_unsorted",
+      call = call
+    )
+  }
+  problem <- if (nrow(rows) != n_rows) {
+    "Expected {n_rows} rows, but the server sent {nrow(rows)}."
+  } else if (!is.null(id) && is.unsorted(rows[[id]], strictly = TRUE)) {
+    "The server sent repeated or unsorted records, so others may be missing."
+  }
+  if (!is.null(problem)) {
+    cli::cli_warn(
+      c(
+        problem,
         "i" = "ONTL may have updated the dataset during the download. Try again."
       ),
       class = "rontl_warning_incomplete",
       call = call
     )
   }
-  return(rows)
+  return(invisible(rows))
 }
 
 #' Request one page
@@ -133,6 +167,9 @@ fetch_page <- function(slug, query, page, types, call) {
   }
   # A page without rows is an empty JSON array, which parses to a list.
   dat <- if (is.data.frame(body$data)) body$data else data.frame()
+  if (nrow(dat) > 0 && !all(names(types) %in% names(dat))) {
+    abort_response(call)
+  }
   result <- list(
     rows = parse_types(dat, types),
     total = meta$total,
