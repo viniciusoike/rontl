@@ -10,7 +10,8 @@ vignette: >
 <!-- rontl.Rmd is generated from rontl.Rmd.orig. See precompute.R. -->
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# Stop on unexpected errors, instead of writing them into the vignette.
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 options(
   pillar.width = 80,
   cli.num_colors = 1,

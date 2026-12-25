@@ -82,7 +82,8 @@ dim(crashes)
 ```
 
 With `clean = TRUE`, column names lose their type prefix:
-`vhr_causadoacidente` becomes `causadoacidente`.
+`vhr_causadoacidente` becomes `causadoacidente`. The summary below uses
+dplyr, which rontl does not install.
 
 ``` r
 library(dplyr)
@@ -108,12 +109,13 @@ crashes |>
 
 Some datasets have a file with every record, listed in the `bulk_file`
 column of the catalog. `ontl_download()` caches the file and returns its
-path, and `ontl_read_bulk()` reads it.
+path, and `ontl_read_bulk()` reads it. The reader needs the readr
+package.
 
 ``` r
 path <- ontl_download("antaq_cargaconteinerizada")
 cargo <- ontl_read_bulk(path)
 ```
 
-`vignette("rontl")` covers filters on several values, request limits and
-bulk files.
+[Getting started with rontl](vignettes/rontl.Rmd) covers filters on
+several values, request limits and bulk files.
