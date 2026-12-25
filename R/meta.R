@@ -35,7 +35,7 @@ fetch_meta <- function(slug, call = rlang::caller_env()) {
   }
   sample <- vapply(
     names(body$types),
-    \(column) text_or_na(body$sample[[column]]),
+    \(column) sample_text(body$sample[[column]]),
     character(1),
     USE.NAMES = FALSE
   )
@@ -45,6 +45,10 @@ fetch_meta <- function(slug, call = rlang::caller_env()) {
     sample = sample
   )
   return(meta)
+}
+
+sample_text <- function(x) {
+  return(if (is.numeric(x)) number_to_text(x) else text_or_na(x))
 }
 
 abort_no_dataset <- function(slug, call) {

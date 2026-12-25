@@ -63,3 +63,16 @@ parse_types <- function(dat, types) {
   names(columns) <- names(types)
   return(tibble::new_tibble(columns, nrow = nrow(dat)))
 }
+
+#' Numbers as plain digits: no exponent, and a point as the decimal mark
+#' @noRd
+number_to_text <- function(x) {
+  text <- vapply(
+    x,
+    \(value) {
+      format(value, scientific = FALSE, digits = 15, decimal.mark = ".")
+    },
+    character(1)
+  )
+  return(text)
+}

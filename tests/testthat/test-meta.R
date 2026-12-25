@@ -42,3 +42,15 @@ test_that("a meta response without column types gives a classed error", {
   )
   expect_error(ontl_meta(crashes), class = "rontl_error_response")
 })
+
+test_that("ontl_meta() writes sample numbers in full", {
+  local_response(
+    headers = "Content-Type: application/json",
+    body = charToRaw(paste0(
+      '{"types":{"int_x":"integer","flt_y":"double precision"},',
+      '"sample":{"int_x":100000,"flt_y":0.00001}}'
+    ))
+  )
+  withr::local_options(OutDec = ",")
+  expect_equal(ontl_meta("teste")$sample, c("100000", "0.00001"))
+})
