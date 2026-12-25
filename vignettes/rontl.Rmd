@@ -1,0 +1,247 @@
+---
+title: "Getting started with rontl"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with rontl}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- rontl.Rmd is generated from rontl.Rmd.orig. See precompute.R. -->
+
+
+
+rontl reads the datasets of Brazil's National Transport and Logistics Observatory (ONTL). A typical session has three steps: find a dataset, check its columns, and download the rows you need.
+
+
+``` r
+library(rontl)
+```
+
+## Find a dataset
+
+`ontl_search()` matches a regular expression against the name and description of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
+
+
+``` r
+ports <- ontl_search("portuária")
+ports[c("slug", "name", "bulk_file")]
+#> # A tibble: 30 × 3
+#>    slug                               name                             bulk_file
+#>    <chr>                              <chr>                            <chr>    
+#>  1 dnit_kmviainteriornavegavel        Extensão (km) de hidrovias       <NA>     
+#>  2 dnit_instportuariapequenoporte     Instalações portuárias públicas… <NA>     
+#>  3 antaq_viaseconomicamentenavegaveis Vias economicamente navegáveis   <NA>     
+#>  4 dnit_kmhidroviassnv                Quilômetros de hidrovias por si… <NA>     
+#>  5 antaq_frota                        Frota de embarcações             <NA>     
+#>  6 anac_registrosaeronauticos         Aeronaves                        <NA>     
+#>  7 antaq_carga                        Toneladas transportadas em nave… 294.zip  
+#>  8 antaq_atracacaoembarcacao          Atracações de embarcações        292.csv  
+#>  9 cenipa_acidenteporocoreaeronave    Acidentes por aeronave           <NA>     
+#> 10 embraer_aeronaveproduzida          Aeronaves produzidas             <NA>     
+#> # ℹ 20 more rows
+```
+
+The `slug` identifies the dataset in the other functions. `ontl_catalog()` returns the whole list, and its `folder` column shows how ONTL organizes it.
+
+## Check the columns
+
+
+``` r
+ontl_meta("antt_pracaspedagio")
+#> # A tibble: 19 × 3
+#>    column                  type                        sample                   
+#>    <chr>                   <chr>                       <chr>                    
+#>  1 int_idapracaspedagio    integer                     1                        
+#>  2 vhr_concessionaria      character varying           AUTOPISTA FERNÃO DIAS    
+#>  3 vhr_pracapedagio        character varying           1 Norte - Defasada (Mair…
+#>  4 int_ano                 integer                     2007                     
+#>  5 vhr_rodovia             character varying           BR-381                   
+#>  6 int_codigoibgeuf        integer                     35                       
+#>  7 vhr_uf                  character varying           SP                       
+#>  8 flt_km                  double precision            67.8                     
+#>  9 int_codigoibgemunicipio integer                     3528502                  
+#> 10 vhr_municipio           character varying           Mairiporã                
+#> 11 vhr_tipopista           character varying           Principal                
+#> 12 vhr_sentido             character varying           Decrescente              
+#> 13 vhr_situacao            character varying           Ativo                    
+#> 14 dtt_datadainativacao    timestamp without time zone 1900-01-01 00:00:00      
+#> 15 flt_latitude            double precision            -23.34121                
+#> 16 flt_longitude           double precision            -46.573664               
+#> 17 dtt_etlultimaalteracao  timestamp without time zone 2021-03-25 09:05:04.107  
+#> 18 dtt_etlcarga            timestamp without time zone 2025-12-30 15:39:48.34   
+#> 19 vhr_etlname             character varying           SILVER_DATASETS-ANTT_017…
+```
+
+The `sample` column comes from one row and shows how values are written. Here, states are abbreviations and highways are written as `"BR-381"`. The crash dataset of the Federal Highway Police (PRF) writes the same kind of highway as `"116"`, so check the sample before you filter.
+
+## Download rows
+
+Each filter is a column name and a value. Rows must match every filter.
+
+
+``` r
+tolls <- ontl_get("antt_pracaspedagio", int_ano = 2024, vhr_uf = "SP")
+tolls[c("int_ano", "vhr_rodovia", "vhr_pracapedagio", "flt_km")]
+#> # A tibble: 0 × 4
+#> # ℹ 4 variables: int_ano <int>, vhr_rodovia <chr>, vhr_pracapedagio <chr>,
+#> #   flt_km <dbl>
+```
+
+A vector matches any of its values. The API has no range filters, so select a period by listing its years.
+
+
+``` r
+acre <- ontl_get(
+  "dprf_acidenterodoviafederal",
+  int_ano = 2023:2025,
+  vhr_uf = "AC",
+  clean = TRUE
+)
+aggregate(qtdmortos ~ ano, data = acre, FUN = sum)
+#>    ano qtdmortos
+#> 1 2023        24
+#> 2 2024        20
+#> 3 2025        29
+```
+
+`clean = TRUE` removes the type prefix from column names. Filters always use the original names.
+
+This dataset also shows why it pays to read the values. Its column `classificacaoacidente` labels some fatal crashes "Sem Vítimas" (no victims), because the label only considers survivors.
+
+
+``` r
+aggregate(qtdmortos ~ classificacaoacidente, data = acre, FUN = sum)
+#>   classificacaoacidente qtdmortos
+#> 1    Com Vítimas Fatais        29
+#> 2   Com Vítimas Feridas         0
+#> 3           Sem Vítimas        44
+```
+
+To count deaths, add up `qtdmortos`.
+
+### What the API requires
+
+The server refuses a query without filters, even for small tables.
+
+
+``` r
+ontl_get("antt_pracaspedagio")
+#> Error in `ontl_get()`:
+#> ! ONTL requires at least one filter for this dataset.
+#> ℹ Filter by any column, such as int_ano.
+#> ℹ Columns: int_idapracaspedagio, vhr_concessionaria, vhr_pracapedagio, int_ano,
+#>   vhr_rodovia, int_codigoibgeuf, vhr_uf, flt_km, int_codigoibgemunicipio,
+#>   vhr_municipio, vhr_tipopista, vhr_sentido, vhr_situacao,
+#>   dtt_datadainativacao, flt_latitude, flt_longitude, dtt_etlultimaalteracao,
+#>   dtt_etlcarga, and vhr_etlname.
+```
+
+rontl also stops when a filter names a column that does not exist. The server would ignore it and return more rows than you asked for.
+
+
+``` r
+ontl_get("antt_pracaspedagio", ano = 2024)
+#> Error in `ontl_get()`:
+#> ! This dataset has no column ano.
+#> ℹ Columns: int_idapracaspedagio, vhr_concessionaria, vhr_pracapedagio, int_ano,
+#>   vhr_rodovia, int_codigoibgeuf, vhr_uf, flt_km, int_codigoibgemunicipio,
+#>   vhr_municipio, vhr_tipopista, vhr_sentido, vhr_situacao,
+#>   dtt_datadainativacao, flt_latitude, flt_longitude, dtt_etlultimaalteracao,
+#>   dtt_etlcarga, and vhr_etlname.
+```
+
+### Large queries
+
+Each request returns up to 1,000 rows, and the server accepts 60 requests per minute. rontl spaces its requests at 50 per minute, or about 50,000 rows per minute. Use `max_rows` to look at a few rows first.
+
+
+``` r
+ontl_get("dprf_acidenterodoviafederal", int_ano = 2025, max_rows = 2)
+#> # A tibble: 2 × 38
+#>   int_idaacidenterodoviafed…¹ vhr_inaacidenterodov…² dte_datainversa     int_ano
+#>                         <int> <chr>                  <dttm>                <int>
+#> 1                         426 665120                 2025-03-04 00:00:00    2025
+#> 2                         429 699177                 2025-06-19 00:00:00    2025
+#> # ℹ abbreviated names: ¹​int_idaacidenterodoviafederal,
+#> #   ²​vhr_inaacidenterodoviafederal
+#> # ℹ 34 more variables: vhr_diadasemana <chr>, vhr_horario <chr>,
+#> #   int_codigoibgeuf <int>, vhr_uf <chr>, vhr_rodovia <chr>, flt_km <dbl>,
+#> #   int_codigoibgemunicipio <int>, vhr_nomemunicipio <chr>,
+#> #   vhr_causadoacidente <chr>, vhr_tipoacidente <chr>,
+#> #   vhr_classificacaoacidente <chr>, vhr_fasedia <chr>, vhr_sentidovia <chr>, …
+```
+
+The `rontl.requests_per_minute` option changes the pace.
+
+```r
+options(rontl.requests_per_minute = 30)
+```
+
+## Download the full history
+
+A few datasets have a file with every record. The catalog names it in `bulk_file`.
+
+
+``` r
+catalog <- ontl_catalog()
+catalog[!is.na(catalog$bulk_file), c("slug", "bulk_file")]
+#> # A tibble: 15 × 2
+#>    slug                                    bulk_file
+#>    <chr>                                   <chr>    
+#>  1 senatran_veiculorodoviariotipomuncp     044.csv  
+#>  2 antaq_movimentacaoportuariaea           289.zip  
+#>  3 antaq_carga                             294.zip  
+#>  4 antaq_cargaconteinerizada               295.zip  
+#>  5 anac_estmovimentacaoaerea               245.zip  
+#>  6 antt_passageirodoviareginterest         084.zip  
+#>  7 anac_percatrcancelvoonacinter           241.csv  
+#>  8 antaq_atracacaoembarcacao               292.csv  
+#>  9 dprf_vitimasemacidentesrodoviasfederais 127.zip  
+#> 10 dprf_acidenterodoviafederal             128.csv  
+#> 11 antt_acidentesconcessionarias           320.csv  
+#> 12 mdic_comexexportacao                    180.zip  
+#> 13 mdic_comeximportacao                    182.zip  
+#> 14 anp_precocombusttransprodovms           281.csv  
+#> 15 anp_precocombusttransprodovmm           285.csv
+```
+
+`ontl_download()` saves the file and returns its path. Later calls reuse the saved file, unless you set `overwrite = TRUE`.
+
+
+``` r
+path <- ontl_download("antaq_cargaconteinerizada")
+#> ℹ Downloading '295.zip' from ONTL.
+cargo <- ontl_read_bulk(path)
+cargo
+#> # A tibble: 21,865 × 6
+#>    Código  Mercadoria Conteineri…¹ Mercadoria Conteiner…² Código  Mercadoria C…³
+#>    <chr>                           <chr>                  <chr>                 
+#>  1 82                              Ferramentas, artefato… 8213                  
+#>  2 59                              Tecidos impregnados, … 5902                  
+#>  3 46                              Obras de espartaria o… 4602                  
+#>  4 40                              Borracha e suas obras  4006                  
+#>  5 15                              Gorduras e óleos anim… 1505                  
+#>  6 84                              Reatores nucleares, c… 8429                  
+#>  7 85                              Máquinas, aparelhos e… 8536                  
+#>  8 75                              Níquel e suas obras    7502                  
+#>  9 83                              Obras diversas de met… 8310                  
+#> 10 76                              Alumínio e suas obras  7610                  
+#> # ℹ 21,855 more rows
+#> # ℹ abbreviated names: ¹​`Código  Mercadoria Conteinerizada SH2`,
+#> #   ²​`Mercadoria Conteinerizada SH2`, ³​`Código  Mercadoria Conteinerizada SH4`
+#> # ℹ 3 more variables: `Mercadoria Conteinerizada SH4` <chr>,
+#> #   `Peso Carga Conteinerizada` <dbl>, Ano <dbl>
+```
+
+Bulk files differ from the API in three ways.
+
+- Column names are in full Portuguese, such as `Peso Carga Conteinerizada`.
+- Dates stay as text, because each file writes them in its own format.
+- Files can be large: the vehicle fleet file has 7 GB. Use `n_max` in `ontl_read_bulk()` to read only the first rows.
+
+Files are saved in `tools::R_user_dir("rontl", "cache")`. Set the `rontl.cache_dir` option to use another folder.
+
+```r
+options(rontl.cache_dir = "/Volumes/external/ontl")
+```
