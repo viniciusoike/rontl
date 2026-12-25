@@ -8,6 +8,14 @@
 \description{
 Search the catalog and download datasets from the National Transport and Logistics Observatory (ONTL) \url{https://ontl.infrasa.gov.br/}, maintained by Infra S.A.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/viniciusoike/rontl}
+  \item Report bugs at \url{https://github.com/viniciusoike/rontl/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Vinicius Oike \email{viniciusoike@gmail.com} (\href{https://orcid.org/0009-0005-8015-9189}{ORCID}) [copyright holder]
 
