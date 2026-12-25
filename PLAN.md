@@ -141,8 +141,8 @@ Internal helpers:
   `locale(encoding = "windows-1252")`.
 - **Bulk types.** The reader detects the decimal mark column by column and
   leaves dates as text, because formats vary across files.
-- **Dependencies.** Imports: cli, httr2, jsonlite, rlang, tibble. readr is suggested, only for the bulk reader. Avoid
-  dplyr in the package.
+- **Dependencies.** Imports: cli, httr2, jsonlite, rlang, tibble. readr is
+  suggested, only for the bulk reader. Avoid dplyr in the package.
 
 ## Testing
 

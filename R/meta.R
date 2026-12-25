@@ -1,0 +1,59 @@
+# Metadata -------------------------------------------------------------------
+
+#' Describe the columns of a dataset
+#'
+#' @param slug Name of the dataset in the API, from the `slug` column of
+#'   [ontl_catalog()].
+#'
+#' @return A tibble with one row per column of the dataset.
+#'
+#'   - `column`: column name. The prefix hints at the type: `int_` (integer),
+#'     `flt_` (number), `vhr_` (text), `dte_` and `dtt_` (date and
+#'     timestamp), `tme_` (time).
+#'   - `type`: SQL type declared by the API.
+#'   - `sample`: value in one example row, as text, or `NA` when that row has
+#'     none. It shows how values are written, such as `"MG"` or
+#'     `"Minas Gerais"`.
+#' @export
+#' @examplesIf interactive()
+#' ontl_meta("dprf_acidenterodoviafederal")
+ontl_meta <- function(slug) {
+  check_slug(slug)
+  meta <- fetch_meta(slug)
+  return(meta)
+}
+
+#' Download the metadata of a dataset
+#' @noRd
+fetch_meta <- function(slug, call = rlang::caller_env()) {
+  body <- rlang::try_fetch(
+    ontl_request(c("api/public/datasets", slug, "meta"), call = call),
+    rontl_error_not_found = function(cnd) abort_no_dataset(slug, call)
+  )
+  if (is.null(names(body)) || length(body$types) == 0) {
+    abort_response(call)
+  }
+  sample <- vapply(
+    names(body$types),
+    \(column) text_or_na(body$sample[[column]]),
+    character(1),
+    USE.NAMES = FALSE
+  )
+  meta <- tibble::tibble(
+    column = names(body$types),
+    type = unlist(body$types, use.names = FALSE),
+    sample = sample
+  )
+  return(meta)
+}
+
+abort_no_dataset <- function(slug, call) {
+  cli::cli_abort(
+    c(
+      "ONTL has no dataset called {.val {slug}}.",
+      "i" = "Find the slug of a dataset with {.fun ontl_search}."
+    ),
+    class = "rontl_error_not_found",
+    call = call
+  )
+}

@@ -1,3 +1,4 @@
 # rontl (development version)
 
 * Added `ontl_catalog()`, which lists the datasets of the ONTL catalog, and `ontl_search()`, which filters them by name or description.
+* Added `ontl_meta()`, which describes the columns of a dataset.
