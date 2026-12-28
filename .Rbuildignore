@@ -2,3 +2,5 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^PLAN\.md$
+^\.github$
+^data-raw$

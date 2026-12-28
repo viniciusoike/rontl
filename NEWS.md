@@ -1,3 +1,3 @@
 # rontl (development version)
 
-* Initial CRAN submission.
+* Added `ontl_catalog()`, which lists the datasets of the ONTL catalog, and `ontl_search()`, which filters them by name or description.

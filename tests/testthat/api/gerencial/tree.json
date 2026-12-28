@@ -1,0 +1,247 @@
+[
+  {
+    "id": 374,
+    "type": "folder",
+    "name": "RECURSOS, INFRAESTRUTURAS, EQUIPAMENTOS, TECNOLOGIAS E VEÍCULOS",
+    "slug": null,
+    "order": 0,
+    "parent_id": null,
+    "children": [
+      {
+        "id": 382,
+        "type": "folder",
+        "name": "INFRAESTRUTURAS BÁSICAS",
+        "slug": null,
+        "order": 0,
+        "parent_id": 374,
+        "children": [
+          {
+            "id": 407,
+            "type": "folder",
+            "name": "RODOVIÁRIO",
+            "slug": null,
+            "order": 0,
+            "parent_id": 382,
+            "children": [
+              {
+                "id": 818,
+                "type": "dataset",
+                "name": "Praças de pedágio",
+                "slug": "antt_pracaspedagio",
+                "order": 0,
+                "dataset": {
+                  "visibility": "public",
+                  "tags": [],
+                  "description_title": "Praças de pedágio",
+                  "description": "O dataset 'Praças De Pedágio' descreve as praças de pedágio em rodovias concedidas, com localização, concessionária e atributos operacionais, possibilitando estimar custos logísticos e comparar corredores rodoviários.",
+                  "params": [],
+                  "dashboard_link": "https://qap.infrasa.gov.br/single/?appid=ea71a095-7db0-4417-a6e4-bc4a0b1473b0&sheet=SXSQtbz&lang=pt-BR&theme=card&opt=currsel",
+                  "api_link": "antt_pracaspedagio",
+                  "downloads_link": ""
+                }
+              },
+              {
+                "id": 819,
+                "type": "dataset",
+                "name": "Concessões rodoviárias federais",
+                "slug": "antt_concessoesrodoviarias",
+                "order": 0,
+                "dataset": {
+                  "visibility": "public",
+                  "tags": [],
+                  "description_title": "Concessões rodoviárias federais",
+                  "description": "O dataset 'Concessões Rodoviárias Federais' consolida dados regulatórios da ANTT voltados ao sistema de transportes terrestre (rodoviário/ferroviário), com indicadores de serviços, infraestrutura e concessões, suportando análises de desempenho e planejamento setorial.",
+                  "params": [],
+                  "dashboard_link": "https://dados.infrasa.gov.br/public/dashboard/c93a61b4-3432-4285-8ba7-75c02dd59900",
+                  "api_link": "antt_concessoesrodoviarias",
+                  "downloads_link": ""
+                }
+              },
+              {
+                "id": 1161,
+                "type": "dataset",
+                "name": "ICM - Índice de Cobertura da Manutenção",
+                "slug": null,
+                "order": 1,
+                "dataset": {
+                  "visibility": "public",
+                  "tags": [
+                    "dnit"
+                  ],
+                  "description_title": "ICM - Índice de Cobertura da Manutenção",
+                  "description": "Dados, por UF, com dados do Índice de Condição da Manutenção (ICM), contendo a avaliação das condições da manutenção do pavimento e da conservação das rodovias federais.",
+                  "params": [],
+                  "dashboard_link": "https://dados.infrasa.gov.br/public/dashboard/941e6344-f313-4dbf-bbc7-b97a05dddbeb",
+                  "api_link": "dnit_icm",
+                  "downloads_link": ""
+                }
+              },
+              {
+                "id": 1166,
+                "type": "dataset",
+                "name": "Vale Pedágio Obrigatório",
+                "slug": null,
+                "order": 2,
+                "dataset": {
+                  "visibility": "public",
+                  "tags": [
+                    "rodoviário"
+                  ],
+                  "description_title": "Vale Pedágio Obrigatório",
+                  "description": "O dataset “Vale Pedágio Obrigatório (VPO)” consolida informações regulatórias da ANTT sobre a emissão, utilização e valores pagos de vales-pedágio no transporte rodoviário de cargas. Ele integra dados de transportadores cadastrados, categorias de operação (ETC, TAC, CTC), quantidade de veículos, número de VPOs emitidos e o valor financeiro total movimentado.",
+                  "params": [],
+                  "dashboard_link": "https://dados.infrasa.gov.br/public/dashboard/2295f0e9-8d9a-41ec-8782-05ace43542ba",
+                  "api_link": "antt_valepedagioobrigatorio",
+                  "downloads_link": ""
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 375,
+    "type": "folder",
+    "name": "MOVIMENTAÇÃO DE CARGAS E PASSAGEIROS E TRÁFEGO DE VEÍCULOS",
+    "slug": null,
+    "order": 0,
+    "parent_id": null,
+    "children": [
+      {
+        "id": 385,
+        "type": "folder",
+        "name": "MOVIMENTAÇÃO DE CARGAS",
+        "slug": null,
+        "order": 0,
+        "parent_id": 375,
+        "children": [
+          {
+            "id": 422,
+            "type": "folder",
+            "name": "ATIVO",
+            "slug": null,
+            "order": 0,
+            "parent_id": 385,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 376,
+    "type": "folder",
+    "name": "INTERMODALIDADE E ARMAZENAGEM",
+    "slug": null,
+    "order": 0,
+    "parent_id": null,
+    "children": [
+      {
+        "id": 389,
+        "type": "folder",
+        "name": "TARIFAS E CUSTOS",
+        "slug": null,
+        "order": 0,
+        "parent_id": 376,
+        "children": [
+          {
+            "id": 430,
+            "type": "folder",
+            "name": "PREÇOS DE ARMAZENAGEM",
+            "slug": null,
+            "order": 0,
+            "parent_id": 389,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 377,
+    "type": "folder",
+    "name": "SEGURANÇA, ACIDENTES E INCIDENTES NO TRANSPORTE",
+    "slug": null,
+    "order": 0,
+    "parent_id": null,
+    "children": [
+      {
+        "id": 390,
+        "type": "folder",
+        "name": "ACIDENTES E INCIDENTES NO TRANSPORTE",
+        "slug": null,
+        "order": 0,
+        "parent_id": 377,
+        "children": [
+          {
+            "id": 431,
+            "type": "folder",
+            "name": "RODOVIÁRIO",
+            "slug": null,
+            "order": 0,
+            "parent_id": 390,
+            "children": [
+              {
+                "id": 905,
+                "type": "dataset",
+                "name": "Sinistros em rodovias federais",
+                "slug": "dprf_acidenterodoviafederal",
+                "order": 0,
+                "dataset": {
+                  "visibility": "public",
+                  "tags": [],
+                  "description_title": "Sinistros em rodovias federais",
+                  "description": "O dataset 'Sinistros Em Rodovias Federais' reúne estatísticas do modal rodoviário, como tráfego, pedágios ou serviços de passageiros, apoiando análises de custos, desempenho e acessibilidade dos corredores viários.",
+                  "params": [],
+                  "dashboard_link": "https://dados.infrasa.gov.br/public/dashboard/e50770bc-b6fa-4532-9f5c-fa06a645a7fd",
+                  "api_link": "dprf_acidenterodoviafederal",
+                  "downloads_link": "128.csv"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 378,
+    "type": "folder",
+    "name": "INFORMAÇÃO SOCIOECONÔMICA E COMPETITIVIDADE",
+    "slug": null,
+    "order": 0,
+    "parent_id": null,
+    "children": [
+      {
+        "id": 391,
+        "type": "folder",
+        "name": "ECONOMIA",
+        "slug": null,
+        "order": 0,
+        "parent_id": 378,
+        "children": [
+          {
+            "id": 438,
+            "type": "folder",
+            "name": "ATIVOS",
+            "slug": null,
+            "order": 0,
+            "parent_id": 391,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 475,
+    "type": "folder",
+    "name": "Nova pasta",
+    "slug": "nova-pasta",
+    "order": 1,
+    "parent_id": null,
+    "children": []
+  }
+]
