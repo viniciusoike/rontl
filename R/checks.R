@@ -29,7 +29,11 @@ check_slug <- function(slug, call = rlang::caller_env()) {
   return(invisible(slug))
 }
 
-check_max_rows <- function(max_rows, call = rlang::caller_env()) {
+check_max_rows <- function(
+  max_rows,
+  arg = rlang::caller_arg(max_rows),
+  call = rlang::caller_env()
+) {
   ok <- is.numeric(max_rows) &&
     length(max_rows) == 1 &&
     !is.na(max_rows) &&
@@ -37,7 +41,7 @@ check_max_rows <- function(max_rows, call = rlang::caller_env()) {
     (is.infinite(max_rows) || max_rows == round(max_rows))
   if (!ok) {
     cli::cli_abort(
-      "{.arg max_rows} must be a single positive whole number or {.code Inf}.",
+      "{.arg {arg}} must be a single positive whole number or {.code Inf}.",
       call = call
     )
   }
