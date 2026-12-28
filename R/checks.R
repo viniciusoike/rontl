@@ -14,6 +14,21 @@ check_string <- function(
   return(invisible(x))
 }
 
+#' Slugs become part of the request address, so only plain names are allowed
+#' @noRd
+check_slug <- function(slug, call = rlang::caller_env()) {
+  if (!rlang::is_string(slug) || !grepl("^[A-Za-z0-9_-]+$", slug)) {
+    cli::cli_abort(
+      c(
+        "{.arg slug} must be the name of one dataset, such as {.val antt_pracaspedagio}.",
+        "i" = "Find the slug of a dataset with {.fun ontl_search}."
+      ),
+      call = call
+    )
+  }
+  return(invisible(slug))
+}
+
 check_regex <- function(pattern, call = rlang::caller_env()) {
   valid <- tryCatch(
     {

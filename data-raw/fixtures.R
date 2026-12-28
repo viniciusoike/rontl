@@ -64,3 +64,10 @@ jsonlite::write_json(
   null = "null",
   pretty = TRUE
 )
+
+# Metadata ----------------------------------------------------------------
+
+record("public/datasets/dprf_acidenterodoviafederal/meta")
+record("public/datasets/dprf_vitimasemacidentesrodoviasfederais/meta")
+record("public/datasets/cenipa_acidenteporocoreaeronave/meta")
+record("public/datasets/nao_existe/meta")
