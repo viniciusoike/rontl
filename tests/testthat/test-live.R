@@ -17,3 +17,25 @@ test_that("live: the metadata still declares SQL types", {
   # A type outside this list would come back unparsed.
   expect_true(all(meta$type %in% names(type_parsers)))
 })
+
+test_that("live: filters, lists of values and sorting still work", {
+  skip_if_not_live()
+  rows <- suppressMessages(ontl_get(
+    "dprf_acidenterodoviafederal",
+    int_ano = 2024:2025,
+    vhr_uf = "AC",
+    max_rows = 1000
+  ))
+  expect_setequal(rows$int_ano, 2024:2025)
+  expect_setequal(rows$vhr_uf, "AC")
+  id <- rows$int_idaacidenterodoviafederal
+  expect_false(is.unsorted(id, strictly = TRUE))
+})
+
+test_that("live: the server still refuses queries without a filter", {
+  skip_if_not_live()
+  expect_error(
+    ontl_get("dprf_acidenterodoviafederal"),
+    class = "rontl_error_filter_required"
+  )
+})

@@ -29,6 +29,35 @@ check_slug <- function(slug, call = rlang::caller_env()) {
   return(invisible(slug))
 }
 
+check_max_rows <- function(max_rows, call = rlang::caller_env()) {
+  ok <- is.numeric(max_rows) &&
+    length(max_rows) == 1 &&
+    !is.na(max_rows) &&
+    max_rows >= 1 &&
+    (is.infinite(max_rows) || max_rows == round(max_rows))
+  if (!ok) {
+    cli::cli_abort(
+      "{.arg max_rows} must be a single positive whole number or {.code Inf}.",
+      call = call
+    )
+  }
+  return(invisible(max_rows))
+}
+
+check_flag <- function(
+  x,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!rlang::is_bool(x)) {
+    cli::cli_abort(
+      "{.arg {arg}} must be {.code TRUE} or {.code FALSE}.",
+      call = call
+    )
+  }
+  return(invisible(x))
+}
+
 check_regex <- function(pattern, call = rlang::caller_env()) {
   valid <- tryCatch(
     {
