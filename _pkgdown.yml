@@ -1,0 +1,27 @@
+template:
+  bootstrap: 5
+  bslib:
+    bootswatch: yeti
+    base_font: {google: "Lato"}
+    heading_font: {google: "Lora"}
+    code_font: {google: "Fira Code"}
+    "code-font-size": 0.82em
+    primary: "#1E3A5F"
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [search, github]
+
+reference:
+  - title: Find datasets
+    contents:
+      - ontl_catalog
+      - ontl_meta
+  - title: Download rows
+    contents:
+      - ontl_get
+  - title: Bulk files
+    contents:
+      - ontl_download
+      - ontl_read_bulk

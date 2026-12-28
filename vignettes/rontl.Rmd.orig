@@ -1,0 +1,133 @@
+---
+title: "Getting started with rontl"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with rontl}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- rontl.Rmd is generated from rontl.Rmd.orig. See precompute.R. -->
+
+```{r setup, include = FALSE}
+# Stop on unexpected errors, instead of writing them into the vignette.
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+options(
+  pillar.width = 80,
+  cli.num_colors = 1,
+  cli.progress_show_after = Inf
+)
+```
+
+rontl reads the datasets of Brazil's National Transport and Logistics Observatory (ONTL). A typical session has three steps: find a dataset, check its columns, and download the rows you need.
+
+```{r library}
+library(rontl)
+```
+
+## Find a dataset
+
+`ontl_search()` matches a regular expression against the name and description of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
+
+```{r search}
+waterways <- ontl_search("hidrovia")
+waterways[c("slug", "name", "bulk_file")]
+```
+
+The `slug` identifies the dataset in the other functions. `ontl_catalog()` returns the whole list, and its `folder` column shows how ONTL organizes it.
+
+## Check the columns
+
+```{r meta}
+ontl_meta("antt_pracaspedagio")
+```
+
+The `sample` column comes from one row and shows how values are written. Here, states are abbreviations and highways are written as `"BR-381"`. The crash dataset of the Federal Highway Police (PRF) writes the same kind of highway as `"116"`, so check the sample before you filter.
+
+## Download rows
+
+Each filter is a column name and a value. Rows must match every filter.
+
+```{r get}
+tolls <- ontl_get("antt_pracaspedagio", vhr_uf = "SP", vhr_situacao = "Ativo")
+tolls[c("vhr_rodovia", "vhr_pracapedagio", "flt_km", "vhr_sentido")]
+```
+
+A vector matches any of its values. The API has no range filters, so select a period by listing its years.
+
+```{r several}
+acre <- ontl_get(
+  "dprf_acidenterodoviafederal",
+  int_ano = 2023:2025,
+  vhr_uf = "AC",
+  clean = TRUE
+)
+aggregate(qtdmortos ~ ano, data = acre, FUN = sum)
+```
+
+`clean = TRUE` removes the type prefix from column names. Filters always use the original names.
+
+This dataset also shows why it pays to read the values. Its column `classificacaoacidente` labels many crashes with deaths "Sem Vítimas" (no victims).
+
+```{r labels}
+aggregate(qtdmortos ~ classificacaoacidente, data = acre, FUN = sum)
+```
+
+To count deaths, add up `qtdmortos` instead of counting the crashes labelled "Com Vítimas Fatais".
+
+### What the API requires
+
+The server refuses a query without filters, even for small tables.
+
+```{r no-filter, error = TRUE}
+ontl_get("antt_pracaspedagio")
+```
+
+rontl also stops when a filter names a column that does not exist. The server would ignore it and return more rows than you asked for.
+
+```{r typo, error = TRUE}
+ontl_get("antt_pracaspedagio", ano = 2024)
+```
+
+### Large queries
+
+Each request returns up to 1,000 rows, and the server accepts 60 requests per minute. rontl spaces its requests at 50 per minute, or about 50,000 rows per minute. Use `max_rows` to look at a few rows first.
+
+```{r max-rows}
+ontl_get("dprf_acidenterodoviafederal", int_ano = 2025, max_rows = 2)
+```
+
+The `rontl.requests_per_minute` option changes the pace.
+
+```r
+options(rontl.requests_per_minute = 30)
+```
+
+## Download the full history
+
+A few datasets have a file with every record. The catalog names it in `bulk_file`.
+
+```{r bulk-list}
+catalog <- ontl_catalog()
+catalog[!is.na(catalog$bulk_file), c("slug", "bulk_file")]
+```
+
+`ontl_download()` saves the file and returns its path. Later calls reuse the saved file, unless you set `overwrite = TRUE`.
+
+```{r bulk}
+path <- ontl_download("antaq_cargaconteinerizada")
+cargo <- ontl_read_bulk(path)
+cargo
+```
+
+Bulk files differ from the API in three ways.
+
+- Column names are in full Portuguese, such as `Peso Carga Conteinerizada`.
+- Dates stay as text, because each file writes them in its own format.
+- Files can be large: the vehicle fleet file has 7 GB. Use `n_max` in `ontl_read_bulk()` to read only the first rows.
+
+Files are saved in `tools::R_user_dir("rontl", "cache")`. Set the `rontl.cache_dir` option to use another folder.
+
+```r
+options(rontl.cache_dir = "/Volumes/external/ontl")
+```

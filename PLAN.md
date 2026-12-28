@@ -139,8 +139,9 @@ Internal helpers:
   cached in version 0.1.0.
 - **Encoding.** API JSON is UTF-8. Bulk CSVs are read with
   `locale(encoding = "windows-1252")`.
-- **Bulk types.** The reader detects the decimal mark column by column and
-  leaves dates as text, because formats vary across files.
+- **Bulk types.** The reader detects the decimal mark column by column.
+  Dates and ambiguous columns stay as text, because formats vary across
+  files.
 - **Dependencies.** Imports: cli, httr2, jsonlite, rlang, tibble. readr is
   suggested, only for the bulk reader. Avoid dplyr in the package.
 
@@ -156,7 +157,9 @@ Write tests first.
 3. A small set of live tests, skipped on CRAN and when offline
    (`skip_on_cran()`, `skip_if_offline()`), checks that the endpoints still
    answer with the expected shape. These tests warn early if the
-   undocumented API changes.
+   undocumented API changes. `RONTL_LIVE_TESTS=false` turns them off in
+   R-CMD-check, and `RONTL_LIVE_TESTS=true` makes the weekly run fail,
+   instead of skipping, when the server is unreachable.
 
 ## Milestones
 
@@ -178,7 +181,8 @@ Write tests first.
   even for small tables. Users can filter on every year (`int_ano =
   2010:2025`).
 - **Views have no id.** Paging through a view with more than 1,000 rows has
-  no guaranteed order. The views tested were far smaller.
+  no guaranteed order, so `ontl_get()` warns when that happens. The views
+  tested were far smaller.
 - **Full-history queries are slow.** All PRF crashes take about 2,250
   requests, or 45 minutes under the rate limit. Point users to `ontl_download()` in the docs and in a message
   when `total` is large.

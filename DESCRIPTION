@@ -1,13 +1,15 @@
 Package: rontl
 Title: Access Data from Brazil's National Transport and Logistics
     Observatory
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0009-0005-8015-9189"))
-Description: Search the catalog and download datasets from the National
-    Transport and Logistics Observatory (ONTL)
-    <https://ontl.infrasa.gov.br/>, maintained by Infra S.A.
+Description: Search the catalog of the National Transport and Logistics
+    Observatory (ONTL) <https://ontl.infrasa.gov.br/>, maintained by Infra
+    S.A., and download its datasets on highway, rail, air and water transport
+    in Brazil. Rows are filtered on the server, and full-history files are
+    cached on disk.
 License: MIT + file LICENSE
 URL: https://github.com/viniciusoike/rontl
 BugReports: https://github.com/viniciusoike/rontl/issues
@@ -19,10 +21,14 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Suggests: 
     httptest2,
+    knitr,
     readr (>= 2.0.0),
+    rmarkdown,
     testthat (>= 3.1.7),
     withr
 Config/testthat/edition: 3
+VignetteBuilder: knitr
+Config/Needs/website: pkgdown
 Imports: 
     cli,
     httr2 (>= 1.2.2),

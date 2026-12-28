@@ -1,0 +1,89 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE
+)
+options(pillar.width = 80)
+```
+
+# rontl
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/viniciusoike/rontl/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/viniciusoike/rontl/actions/workflows/R-CMD-check.yaml)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+rontl downloads datasets from Brazil's National Transport and Logistics Observatory ([ONTL](https://ontl.infrasa.gov.br/)), maintained by Infra S.A. They cover highway, rail, air and water transport: crashes, traffic, freight, infrastructure and the statistical yearbook. The server filters the rows, so a query for one highway or one year downloads only the rows you need.
+
+ONTL does not document this API, and it may change without notice.
+
+## Installation
+
+```r
+# install.packages("pak")
+pak::pak("viniciusoike/rontl")
+```
+
+## Find a dataset
+
+`ontl_catalog()` lists every dataset. `ontl_search()` filters the list by name or description and ignores case and accents. The `slug` identifies a dataset in the other functions.
+
+```{r search}
+library(rontl)
+
+ontl_search("sinistros em rodovias")[c("slug", "name", "bulk_file")]
+```
+
+`ontl_meta()` lists the columns of a dataset, with a sample value.
+
+```{r meta}
+ontl_meta("dprf_acidenterodoviafederal")
+```
+
+## Example: crashes on one highway
+
+`ontl_get()` takes filters as `column = value`. This query returns the crashes that the Federal Highway Police (PRF) recorded on BR-116 in the state of São Paulo in 2025.
+
+```{r get}
+crashes <- ontl_get(
+  "dprf_acidenterodoviafederal",
+  int_ano = 2025,
+  vhr_uf = "SP",
+  vhr_rodovia = "116",
+  clean = TRUE
+)
+dim(crashes)
+```
+
+With `clean = TRUE`, column names lose their type prefix: `vhr_causadoacidente` becomes `causadoacidente`. The summary below uses dplyr, which rontl does not install.
+
+```{r causes}
+library(dplyr)
+
+crashes |>
+  summarise(
+    crashes = n(),
+    deaths = sum(qtdmortos),
+    .by = causadoacidente
+  ) |>
+  slice_max(crashes, n = 5)
+```
+
+## Full history
+
+Some datasets have a file with every record, listed in the `bulk_file` column of the catalog. `ontl_download()` caches the file and returns its path, and `ontl_read_bulk()` reads it. The reader needs the readr package.
+
+```r
+path <- ontl_download("antaq_cargaconteinerizada")
+cargo <- ontl_read_bulk(path)
+```
+
+[Getting started with rontl](vignettes/rontl.Rmd) covers filters on several values, request limits and bulk files.
