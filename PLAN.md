@@ -100,7 +100,7 @@ scales. Some files pad text with trailing spaces.
 | Function | Job |
 |---|---|
 | `ontl_catalog()` | Flatten the tree into a tibble: id, slug, name, folder path, description, dashboard link, bulk file |
-| `ontl_search(pattern)` | Filter the catalog by name or description |
+| `ontl_search(pattern)` | Filter the catalog by name, description or slug |
 | `ontl_meta(slug)` | Columns and types of one dataset |
 | `ontl_get(slug, ..., max_rows = Inf)` | Filters from `...`, pages through results, returns a typed tibble |
 | `ontl_download(slug, dir)` | Fetch the bulk file, with caching, and return its path |

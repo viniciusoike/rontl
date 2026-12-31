@@ -6,7 +6,7 @@
 \alias{rontl-package}
 \title{rontl: Access Data from Brazil's National Transport and Logistics Observatory}
 \description{
-Search the catalog and download datasets from the National Transport and Logistics Observatory (ONTL) \url{https://ontl.infrasa.gov.br/}, maintained by Infra S.A.
+Search the catalog of the National Transport and Logistics Observatory (ONTL) \url{https://ontl.infrasa.gov.br/}, maintained by Infra S.A., and download its datasets on highway, rail, air and water transport in Brazil. Rows are filtered on the server, and full-history files are cached on disk.
 }
 \seealso{
 Useful links:
