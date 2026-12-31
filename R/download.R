@@ -48,10 +48,27 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
   bulk_file <- find_bulk_file(slug)
   path <- file.path(dir, paste0(slug, ".", tools::file_ext(bulk_file)))
   download_bulk(bulk_file, path)
-  # ONTL may switch between CSV and ZIP. An old file that cannot be removed
-  # does no harm, because the newest one is used.
-  suppressWarnings(file.remove(setdiff(cached, path)))
+  # ONTL may switch between CSV and ZIP, which leaves an old file behind.
+  old <- setdiff(cached, path)
+  kept <- old[!remove_files(old)]
+  if (length(kept) > 0) {
+    cli::cli_warn(
+      c(
+        "Could not delete the old file {.path {kept}}.",
+        "i" = "Delete it yourself, or a later call may use it instead of the new one."
+      ),
+      class = "rontl_warning_old_file"
+    )
+  }
   return(path)
+}
+
+#' Delete files, and return whether each one was deleted
+#'
+#' On its own so that tests can stand in for a file that cannot be deleted.
+#' @noRd
+remove_files <- function(paths) {
+  return(suppressWarnings(file.remove(paths)))
 }
 
 #' Look up the bulk file of a dataset in the catalog
