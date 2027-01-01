@@ -190,6 +190,21 @@ test_that("tbr_get() stops when the rows lack a declared column", {
   )
 })
 
+test_that("tbr_get() names a dataset that has metadata but no rows address", {
+  httr2::local_mocked_responses(function(req) {
+    if (grepl("/meta$", req$url)) {
+      return(httr2::response_json(body = list(types = as.list(fake_types))))
+    }
+    httr2::response(status_code = 404)
+  })
+  cnd <- expect_error(
+    tbr_get("teste", int_ano = 2025),
+    "teste",
+    class = "transportebr_error_not_found"
+  )
+  expect_match(conditionMessage(cnd), "listed in the catalog but unavailable")
+})
+
 test_that("a query that is too long says how to split it", {
   httr2::local_mocked_responses(function(req) {
     if (grepl("/meta$", req$url)) {

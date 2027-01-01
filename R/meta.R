@@ -28,7 +28,7 @@ tbr_meta <- function(slug) {
 fetch_meta <- function(slug, call = rlang::caller_env()) {
   body <- rlang::try_fetch(
     ontl_request(c("api/public/datasets", slug, "meta"), call = call),
-    transportebr_error_not_found = function(cnd) abort_no_dataset(slug, call)
+    transportebr_error_not_found = function(cnd) abort_unavailable(slug, call)
   )
   types <- body$types
   ok <- length(types) > 0 &&
@@ -60,13 +60,29 @@ sample_text <- function(x) {
   return(if (is.numeric(x)) number_to_text(x) else as.character(x))
 }
 
-abort_no_dataset <- function(slug, call) {
+#' Report a slug that ONTL does not know
+#' @param note An extra line for the message, or `NULL`.
+#' @noRd
+abort_no_dataset <- function(slug, call, note = NULL) {
   cli::cli_abort(
     c(
-      "ONTL has no dataset called {.val {slug}}.",
-      "i" = "Find the slug of a dataset with {.fun tbr_search}."
+      "The ONTL server has no dataset called {.val {slug}}.",
+      "i" = "Find the slug of a dataset with {.fun tbr_search}.",
+      "i" = note
     ),
     class = "transportebr_error_not_found",
     call = call
+  )
+}
+
+#' Report a dataset whose address the server does not know
+#'
+#' The catalog lists some datasets that the server does not provide.
+#' @noRd
+abort_unavailable <- function(slug, call) {
+  abort_no_dataset(
+    slug,
+    call,
+    note = "A dataset can also be listed in the catalog but unavailable from the server."
   )
 }

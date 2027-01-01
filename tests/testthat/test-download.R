@@ -161,11 +161,13 @@ test_that("tbr_download() explains when a dataset has no bulk file", {
 
 test_that("tbr_download() names a dataset that does not exist", {
   local_bulk_server()
-  expect_error(
+  cnd <- expect_error(
     tbr_download("nao_existe", dir = withr::local_tempdir()),
     "nao_existe",
     class = "transportebr_error_not_found"
   )
+  # The slug is not in the catalog, so the hint about listed datasets is wrong.
+  expect_no_match(conditionMessage(cnd), "listed in the catalog")
 })
 
 test_that("tbr_download() checks its arguments", {
