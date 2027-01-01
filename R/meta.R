@@ -28,13 +28,7 @@ tbr_meta <- function(slug) {
 fetch_meta <- function(slug, call = rlang::caller_env()) {
   body <- rlang::try_fetch(
     ontl_request(c("api/public/datasets", slug, "meta"), call = call),
-    transportebr_error_not_found = function(cnd) {
-      abort_no_dataset(
-        slug,
-        call,
-        note = "A dataset can also be listed in the catalog but unavailable from the server."
-      )
-    }
+    transportebr_error_not_found = function(cnd) abort_unavailable(slug, call)
   )
   types <- body$types
   ok <- length(types) > 0 &&
@@ -78,5 +72,17 @@ abort_no_dataset <- function(slug, call, note = NULL) {
     ),
     class = "transportebr_error_not_found",
     call = call
+  )
+}
+
+#' Report a dataset whose address the server does not know
+#'
+#' The catalog lists some datasets that the server does not provide.
+#' @noRd
+abort_unavailable <- function(slug, call) {
+  abort_no_dataset(
+    slug,
+    call,
+    note = "A dataset can also be listed in the catalog but unavailable from the server."
   )
 }

@@ -160,7 +160,8 @@ fetch_page <- function(slug, query, page, types, call) {
     ),
     transportebr_error_filter_required = function(cnd) {
       abort_filter_required(names(types), call)
-    }
+    },
+    transportebr_error_not_found = function(cnd) abort_unavailable(slug, call)
   )
   meta <- body$meta
   ok <- is.numeric(meta$total) && is.numeric(meta$per_page)
