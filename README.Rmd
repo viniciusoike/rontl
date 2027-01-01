@@ -86,4 +86,4 @@ path <- tbr_download("antaq_cargaconteinerizada")
 cargo <- tbr_read_bulk(path)
 ```
 
-[Getting started with transportebr](vignettes/transportebr.Rmd) covers filters on several values, request limits and bulk files.
+[Getting started with transportebr](https://github.com/viniciusoike/transportebr/blob/main/vignettes/transportebr.Rmd) covers filters on several values, request limits and bulk files.
