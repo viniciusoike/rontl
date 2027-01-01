@@ -39,6 +39,9 @@ The tree held 293 dataset nodes in December 2026. Every node had an
 victims). The largest folders are the statistical yearbook (`ANUÁRIO`) and
 socioeconomic indicators. Yearbook datasets are database views.
 
+On 2027-01-01 the data endpoints answered HTTP 404 for two listed datasets,
+`abcr_trafegopedagiado` and `abcr_tarifaspedagio`. The others responded.
+
 ### Rows
 
 - Any column works as an equality filter: `?int_ano=2025&vhr_uf=MG`.

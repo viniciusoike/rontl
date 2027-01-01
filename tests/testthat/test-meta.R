@@ -27,6 +27,8 @@ test_that("tbr_meta() names a dataset that does not exist", {
     )
   })
   expect_match(conditionMessage(cnd), "tbr_search")
+  # The catalog lists some datasets that the server does not provide.
+  expect_match(conditionMessage(cnd), "listed in the catalog but unavailable")
 })
 
 test_that("tbr_meta() rejects slugs that cannot be part of an address", {
