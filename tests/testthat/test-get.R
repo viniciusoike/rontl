@@ -2,9 +2,9 @@ crashes <- "dprf_acidenterodoviafederal"
 
 # Recorded responses ---------------------------------------------------------
 
-test_that("ontl_get() returns typed rows that match the filters", {
+test_that("tbr_get() returns typed rows that match the filters", {
   with_mock_api(
-    rows <- ontl_get(crashes, int_ano = 2025, vhr_uf = "AC", max_rows = 3)
+    rows <- tbr_get(crashes, int_ano = 2025, vhr_uf = "AC", max_rows = 3)
   )
   expect_s3_class(rows, "tbl_df")
   expect_equal(dim(rows), c(3, 38))
@@ -15,19 +15,19 @@ test_that("ontl_get() returns typed rows that match the filters", {
   expect_identical(rows$int_mes, rep(NA_integer_, 3))
 })
 
-test_that("ontl_get() accepts several values for one column", {
+test_that("tbr_get() accepts several values for one column", {
   with_mock_api(
     rows <- suppressMessages(
-      ontl_get(crashes, int_ano = 2024:2025, vhr_uf = "AC", max_rows = 2)
+      tbr_get(crashes, int_ano = 2024:2025, vhr_uf = "AC", max_rows = 2)
     )
   )
   expect_equal(nrow(rows), 2)
   expect_true(all(rows$int_ano %in% 2024:2025))
 })
 
-test_that("ontl_get() keeps columns and types when nothing matches", {
+test_that("tbr_get() keeps columns and types when nothing matches", {
   with_mock_api(
-    rows <- suppressMessages(ontl_get(crashes, int_ano = 1900))
+    rows <- suppressMessages(tbr_get(crashes, int_ano = 1900))
   )
   expect_equal(dim(rows), c(0, 38))
   expect_type(rows$int_ano, "integer")
@@ -35,21 +35,21 @@ test_that("ontl_get() keeps columns and types when nothing matches", {
   expect_s3_class(rows$dte_datainversa, "POSIXct")
 })
 
-test_that("ontl_get() says when nothing matches", {
+test_that("tbr_get() says when nothing matches", {
   local_fake_server(fake_rows, fake_types)
   expect_message(
-    rows <- ontl_get("teste", int_ano = 2025, vhr_uf = "sp"),
+    rows <- tbr_get("teste", int_ano = 2025, vhr_uf = "sp"),
     "No rows match.*case-sensitive"
   )
   expect_equal(nrow(rows), 0)
-  expect_no_message(ontl_get("teste", int_ano = 2025, vhr_uf = "SP"))
+  expect_no_message(tbr_get("teste", int_ano = 2025, vhr_uf = "SP"))
 })
 
-test_that("ontl_get() without filters explains that one is needed", {
+test_that("tbr_get() without filters explains that one is needed", {
   with_mock_api({
     cnd <- expect_error(
-      ontl_get(crashes),
-      class = "rontl_error_filter_required"
+      tbr_get(crashes),
+      class = "transportebr_error_filter_required"
     )
   })
   expect_match(conditionMessage(cnd), "int_ano")
@@ -57,60 +57,60 @@ test_that("ontl_get() without filters explains that one is needed", {
 
 # Pages ----------------------------------------------------------------------
 
-test_that("ontl_get() collects every page once, sorted by id", {
+test_that("tbr_get() collects every page once, sorted by id", {
   local_fake_server(fake_rows, fake_types)
-  rows <- suppressMessages(ontl_get("teste", int_ano = 2024))
+  rows <- suppressMessages(tbr_get("teste", int_ano = 2024))
   expect_identical(rows$int_idateste, 1:250)
   expect_s3_class(rows$dte_dia, "Date")
 })
 
-test_that("ontl_get() sends one paged query for a vector of values", {
+test_that("tbr_get() sends one paged query for a vector of values", {
   log <- local_fake_server(fake_rows, fake_types)
-  rows <- suppressMessages(ontl_get("teste", int_ano = c(2024, 2025, 2025)))
+  rows <- suppressMessages(tbr_get("teste", int_ano = c(2024, 2025, 2025)))
   expect_equal(nrow(rows), 280)
   expect_length(log$queries, 3)
 })
 
-test_that("ontl_get() stops at max_rows without fetching extra pages", {
+test_that("tbr_get() stops at max_rows without fetching extra pages", {
   log <- local_fake_server(fake_rows, fake_types)
-  rows <- suppressMessages(ontl_get("teste", int_ano = 2024, max_rows = 150))
+  rows <- suppressMessages(tbr_get("teste", int_ano = 2024, max_rows = 150))
   expect_identical(rows$int_idateste, 1:150)
   expect_length(log$queries, 2)
 })
 
-test_that("ontl_get() announces the row count of a paged query", {
+test_that("tbr_get() announces the row count of a paged query", {
   local_fake_server(fake_rows, fake_types)
-  expect_message(ontl_get("teste", int_ano = 2024), "250")
-  expect_no_message(ontl_get("teste", int_ano = 2025))
+  expect_message(tbr_get("teste", int_ano = 2024), "250")
+  expect_no_message(tbr_get("teste", int_ano = 2025))
 })
 
-test_that("ontl_get() warns when rows are missing from the pages", {
+test_that("tbr_get() warns when rows are missing from the pages", {
   local_fake_server(
     fake_rows,
     fake_types,
     after_page = \(rows, page) if (page == 2) rows[-1, ] else rows
   )
   expect_warning(
-    suppressMessages(ontl_get("teste", int_ano = 2024)),
+    suppressMessages(tbr_get("teste", int_ano = 2024)),
     "249",
-    class = "rontl_warning_incomplete"
+    class = "transportebr_warning_incomplete"
   )
 })
 
-test_that("ontl_get() warns when a single page is short of rows", {
+test_that("tbr_get() warns when a single page is short of rows", {
   local_fake_server(
     fake_rows,
     fake_types,
     after_page = \(rows, page) rows[-1, ]
   )
   expect_warning(
-    ontl_get("teste", int_ano = 2025),
+    tbr_get("teste", int_ano = 2025),
     "29",
-    class = "rontl_warning_incomplete"
+    class = "transportebr_warning_incomplete"
   )
 })
 
-test_that("ontl_get() warns when a record has no id", {
+test_that("tbr_get() warns when a record has no id", {
   local_fake_server(
     fake_rows,
     fake_types,
@@ -122,31 +122,31 @@ test_that("ontl_get() warns when a record has no id", {
     }
   )
   expect_warning(
-    rows <- suppressMessages(ontl_get("teste", int_ano = 2024)),
-    class = "rontl_warning_incomplete"
+    rows <- suppressMessages(tbr_get("teste", int_ano = 2024)),
+    class = "transportebr_warning_incomplete"
   )
   expect_equal(nrow(rows), 250)
 })
 
-test_that("ontl_get() does not sort by a column that is not an id", {
+test_that("tbr_get() does not sort by a column that is not an id", {
   views <- fake_rows[c("int_ano", "vhr_uf")]
   log <- local_fake_server(views, fake_types[c("int_ano", "vhr_uf")])
-  rows <- ontl_get("vw_teste", int_ano = 2025)
+  rows <- tbr_get("vw_teste", int_ano = 2025)
   expect_equal(nrow(rows), 30)
   expect_null(log$queries[[1]]$order_by)
 })
 
-test_that("ontl_get() warns when a paged dataset has no id to sort by", {
+test_that("tbr_get() warns when a paged dataset has no id to sort by", {
   views <- fake_rows[c("int_ano", "vhr_uf")]
   local_fake_server(views, fake_types[c("int_ano", "vhr_uf")])
   expect_warning(
-    suppressMessages(ontl_get("vw_teste", int_ano = 2024)),
+    suppressMessages(tbr_get("vw_teste", int_ano = 2024)),
     "repeated or missing",
-    class = "rontl_warning_unsorted"
+    class = "transportebr_warning_unsorted"
   )
 })
 
-test_that("ontl_get() warns when pages overlap", {
+test_that("tbr_get() warns when pages overlap", {
   # Page 2 repeats the last row of page 1 and skips its own first row.
   local_fake_server(
     fake_rows,
@@ -159,34 +159,34 @@ test_that("ontl_get() warns when pages overlap", {
     }
   )
   expect_warning(
-    suppressMessages(ontl_get("teste", int_ano = 2024)),
+    suppressMessages(tbr_get("teste", int_ano = 2024)),
     "repeated",
-    class = "rontl_warning_incomplete"
+    class = "transportebr_warning_incomplete"
   )
 })
 
-test_that("ontl_get() stops when the server ignores a filter on a later page", {
+test_that("tbr_get() stops when the server ignores a filter on a later page", {
   local_fake_server(
     fake_rows,
     fake_types,
     applied_on_page = \(applied, page) if (page == 1) applied else list()
   )
   expect_error(
-    suppressMessages(ontl_get("teste", int_ano = 2024)),
+    suppressMessages(tbr_get("teste", int_ano = 2024)),
     "int_ano",
-    class = "rontl_error_response"
+    class = "transportebr_error_response"
   )
 })
 
-test_that("ontl_get() stops when the rows lack a declared column", {
+test_that("tbr_get() stops when the rows lack a declared column", {
   local_fake_server(
     fake_rows,
     fake_types,
     after_page = \(rows, page) rows[names(rows) != "vhr_uf"]
   )
   expect_error(
-    ontl_get("teste", int_ano = 2025),
-    class = "rontl_error_response"
+    tbr_get("teste", int_ano = 2025),
+    class = "transportebr_error_response"
   )
 })
 
@@ -198,50 +198,50 @@ test_that("a query that is too long says how to split it", {
     httr2::response(status_code = 414)
   })
   expect_error(
-    ontl_get("teste", int_idateste = 1:5000),
+    tbr_get("teste", int_idateste = 1:5000),
     "Split long vectors",
-    class = "rontl_error_http"
+    class = "transportebr_error_http"
   )
 })
 
 # Filters --------------------------------------------------------------------
 
-test_that("ontl_get() rejects filters on columns that do not exist", {
+test_that("tbr_get() rejects filters on columns that do not exist", {
   log <- local_fake_server(fake_rows, fake_types)
-  cnd <- expect_error(ontl_get("teste", int_anos = 2024), "int_anos")
+  cnd <- expect_error(tbr_get("teste", int_anos = 2024), "int_anos")
   expect_match(conditionMessage(cnd), "int_ano,|int_ano\\b")
   expect_length(log$queries, 0)
 })
 
-test_that("ontl_get() rejects unnamed and repeated filters", {
+test_that("tbr_get() rejects unnamed and repeated filters", {
   local_fake_server(fake_rows, fake_types)
-  expect_error(ontl_get("teste", 2024), "named")
-  expect_error(ontl_get("teste", int_ano = 2024, int_ano = 2025), "int_ano")
+  expect_error(tbr_get("teste", 2024), "named")
+  expect_error(tbr_get("teste", int_ano = 2024, int_ano = 2025), "int_ano")
 })
 
-test_that("ontl_get() rejects empty and missing values", {
+test_that("tbr_get() rejects empty and missing values", {
   # The server would drop such a filter and return every row.
   local_fake_server(fake_rows, fake_types)
   for (bad in list(NA, NULL, integer(), c(2024, NA))) {
-    expect_error(ontl_get("teste", int_ano = bad), "int_ano")
+    expect_error(tbr_get("teste", int_ano = bad), "int_ano")
   }
   for (bad in list("", "  ", NA_character_)) {
-    expect_error(ontl_get("teste", int_ano = 2024, vhr_uf = bad), "vhr_uf")
+    expect_error(tbr_get("teste", int_ano = 2024, vhr_uf = bad), "vhr_uf")
   }
 })
 
-test_that("ontl_get() rejects values of the wrong type", {
+test_that("tbr_get() rejects values of the wrong type", {
   local_fake_server(fake_rows, fake_types)
-  expect_error(ontl_get("teste", int_ano = "abc"), "whole number")
-  expect_error(ontl_get("teste", int_ano = 2024.5), "whole number")
-  expect_error(ontl_get("teste", dte_dia = "01/05/2024"), "date")
-  expect_error(ontl_get("teste", dte_dia = "2024-13-01"), "date")
-  expect_error(ontl_get("teste", int_ano = "2024.0"), "whole number")
-  expect_error(ontl_get("teste", vhr_uf = TRUE), "vhr_uf")
-  expect_error(ontl_get("teste", vhr_uf = list("SP")), "vhr_uf")
+  expect_error(tbr_get("teste", int_ano = "abc"), "whole number")
+  expect_error(tbr_get("teste", int_ano = 2024.5), "whole number")
+  expect_error(tbr_get("teste", dte_dia = "01/05/2024"), "date")
+  expect_error(tbr_get("teste", dte_dia = "2024-13-01"), "date")
+  expect_error(tbr_get("teste", int_ano = "2024.0"), "whole number")
+  expect_error(tbr_get("teste", vhr_uf = TRUE), "vhr_uf")
+  expect_error(tbr_get("teste", vhr_uf = list("SP")), "vhr_uf")
 })
 
-test_that("ontl_get() rejects impossible times", {
+test_that("tbr_get() rejects impossible times", {
   types <- c(
     dtt_hora = "timestamp without time zone",
     tme_hora = "time without time zone"
@@ -257,7 +257,7 @@ test_that("ontl_get() rejects impossible times", {
   )
 })
 
-test_that("ontl_get() writes filter values the way the API expects", {
+test_that("tbr_get() writes filter values the way the API expects", {
   types <- c(
     int_cod = "integer",
     flt_km = "double precision",
@@ -275,7 +275,7 @@ test_that("ontl_get() writes filter values the way the API expects", {
   log <- local_fake_server(dat, types)
   # A comma as R's decimal mark must not reach the query.
   withr::local_options(OutDec = ",")
-  rows <- ontl_get(
+  rows <- tbr_get(
     "teste",
     int_cod = 1e5,
     flt_km = 104.2,
@@ -292,7 +292,7 @@ test_that("ontl_get() writes filter values the way the API expects", {
   expect_equal(sent$dtt_hora, "2024-05-01 10:30:00")
 })
 
-test_that("ontl_get() sends numbers and timestamps without losing digits", {
+test_that("tbr_get() sends numbers and timestamps without losing digits", {
   types <- c(
     int_cod = "bigint",
     flt_lat = "double precision",
@@ -301,7 +301,7 @@ test_that("ontl_get() sends numbers and timestamps without losing digits", {
   dat <- data.frame(int_cod = "1", flt_lat = "1", dtt_hora = "1")
   log <- local_fake_server(dat, types)
   sent <- function(...) {
-    suppressMessages(ontl_get("teste", ...))
+    suppressMessages(tbr_get("teste", ...))
     query <- log$queries[[length(log$queries)]]
     return(query[[...names()]])
   }
@@ -323,14 +323,14 @@ test_that("ontl_get() sends numbers and timestamps without losing digits", {
   expect_equal(sent(dtt_hora = midnight - 2e-7), "2021-03-25 00:00:00")
 })
 
-test_that("ontl_get() accepts filters spliced from a list", {
+test_that("tbr_get() accepts filters spliced from a list", {
   local_fake_server(fake_rows, fake_types)
   filters <- list(int_ano = 2025, vhr_uf = factor("SP"))
-  rows <- ontl_get("teste", !!!filters)
+  rows <- tbr_get("teste", !!!filters)
   expect_equal(nrow(rows), 15)
 })
 
-test_that("ontl_get() stops when the server ignores a filter", {
+test_that("tbr_get() stops when the server ignores a filter", {
   meta <- list(types = list(int_ano = "integer", vhr_uf = "text"))
   httr2::local_mocked_responses(function(req) {
     if (grepl("/meta$", req$url)) {
@@ -347,24 +347,24 @@ test_that("ontl_get() stops when the server ignores a filter", {
     httr2::response_json(body = body)
   })
   expect_error(
-    ontl_get("teste", int_ano = 2024, vhr_uf = "SP"),
+    tbr_get("teste", int_ano = 2024, vhr_uf = "SP"),
     "vhr_uf",
-    class = "rontl_error_response"
+    class = "transportebr_error_response"
   )
 })
 
-test_that("ontl_get() checks max_rows and clean", {
+test_that("tbr_get() checks max_rows and clean", {
   for (bad in list(0, -1, 1.5, NA, "10", c(1, 2))) {
-    expect_error(ontl_get("teste", int_ano = 2024, max_rows = bad), "max_rows")
+    expect_error(tbr_get("teste", int_ano = 2024, max_rows = bad), "max_rows")
   }
-  expect_error(ontl_get("teste", int_ano = 2024, clean = NA), "clean")
+  expect_error(tbr_get("teste", int_ano = 2024, clean = NA), "clean")
 })
 
 # Names ----------------------------------------------------------------------
 
 test_that("clean = TRUE drops the type prefixes", {
   local_fake_server(fake_rows, fake_types)
-  rows <- ontl_get("teste", int_ano = 2025, clean = TRUE)
+  rows <- tbr_get("teste", int_ano = 2025, clean = TRUE)
   expect_named(rows, c("idateste", "ano", "uf", "dia"))
 })
 

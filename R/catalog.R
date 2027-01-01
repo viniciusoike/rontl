@@ -2,7 +2,7 @@
 
 #' List the datasets in the ONTL catalog
 #'
-#' `ontl_catalog()` downloads the full catalog. `ontl_search()` keeps the
+#' `tbr_catalog()` downloads the full catalog. `tbr_search()` keeps the
 #' datasets whose name, description or slug matches a pattern.
 #'
 #' ONTL files some datasets under two folders. Those appear once per folder,
@@ -22,17 +22,17 @@
 #'     publish one.
 #' @export
 #' @examplesIf interactive()
-#' ontl_catalog()
+#' tbr_catalog()
 #'
-#' ontl_search("pedagio")
-ontl_catalog <- function() {
+#' tbr_search("pedagio")
+tbr_catalog <- function() {
   catalog <- fetch_catalog()
   return(catalog)
 }
 
-#' @rdname ontl_catalog
+#' @rdname tbr_catalog
 #' @export
-ontl_search <- function(pattern) {
+tbr_search <- function(pattern) {
   check_string(pattern)
   pattern <- strip_accents(pattern)
   check_regex(pattern)

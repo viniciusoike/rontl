@@ -84,7 +84,7 @@ test_that("parse_types() warns when whole numbers lose digits", {
   expect_warning(
     parse_types(dat, c(id = "bigint")),
     "id",
-    class = "rontl_warning_precision"
+    class = "transportebr_warning_precision"
   )
   expect_no_warning(parse_types(data.frame(id = 3e9), c(id = "bigint")))
 })

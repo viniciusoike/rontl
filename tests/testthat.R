@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(rontl)
+library(transportebr)
 
-test_check("rontl")
+test_check("transportebr")

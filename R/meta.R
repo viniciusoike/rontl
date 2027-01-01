@@ -3,7 +3,7 @@
 #' Describe the columns of a dataset
 #'
 #' @param slug Name of the dataset in the API, from the `slug` column of
-#'   [ontl_catalog()].
+#'   [tbr_catalog()].
 #'
 #' @return A tibble with one row per column of the dataset.
 #'
@@ -16,8 +16,8 @@
 #'     `"Minas Gerais"`.
 #' @export
 #' @examplesIf interactive()
-#' ontl_meta("dprf_acidenterodoviafederal")
-ontl_meta <- function(slug) {
+#' tbr_meta("dprf_acidenterodoviafederal")
+tbr_meta <- function(slug) {
   check_slug(slug)
   meta <- fetch_meta(slug)
   return(meta)
@@ -28,7 +28,7 @@ ontl_meta <- function(slug) {
 fetch_meta <- function(slug, call = rlang::caller_env()) {
   body <- rlang::try_fetch(
     ontl_request(c("api/public/datasets", slug, "meta"), call = call),
-    rontl_error_not_found = function(cnd) abort_no_dataset(slug, call)
+    transportebr_error_not_found = function(cnd) abort_no_dataset(slug, call)
   )
   types <- body$types
   ok <- length(types) > 0 &&
@@ -64,9 +64,9 @@ abort_no_dataset <- function(slug, call) {
   cli::cli_abort(
     c(
       "ONTL has no dataset called {.val {slug}}.",
-      "i" = "Find the slug of a dataset with {.fun ontl_search}."
+      "i" = "Find the slug of a dataset with {.fun tbr_search}."
     ),
-    class = "rontl_error_not_found",
+    class = "transportebr_error_not_found",
     call = call
   )
 }

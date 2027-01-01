@@ -1,7 +1,7 @@
-# rontl plan
+# transportebr plan
 
-rontl wraps the data API of the National Transport and Logistics Observatory
-(ONTL), run by Infra S.A. Users browse the catalog, check a dataset's
+transportebr wraps the data API of the National Transport and Logistics
+Observatory (ONTL), run by Infra S.A. Users browse the catalog, check a dataset's
 schema, and fetch rows filtered on the server, so a query for one highway or
 one year no longer needs a 600 MB download. Bulk files stay available for
 full-history work.
@@ -99,12 +99,12 @@ scales. Some files pad text with trailing spaces.
 
 | Function | Job |
 |---|---|
-| `ontl_catalog()` | Flatten the tree into a tibble: id, slug, name, folder path, description, dashboard link, bulk file |
-| `ontl_search(pattern)` | Filter the catalog by name, description or slug |
-| `ontl_meta(slug)` | Columns and types of one dataset |
-| `ontl_get(slug, ..., max_rows = Inf)` | Filters from `...`, pages through results, returns a typed tibble |
-| `ontl_download(slug, dir)` | Fetch the bulk file, with caching, and return its path |
-| `ontl_read_bulk(path)` | Read a downloaded CSV or ZIP into a tibble |
+| `tbr_catalog()` | Flatten the tree into a tibble: id, slug, name, folder path, description, dashboard link, bulk file |
+| `tbr_search(pattern)` | Filter the catalog by name, description or slug |
+| `tbr_meta(slug)` | Columns and types of one dataset |
+| `tbr_get(slug, ..., max_rows = Inf)` | Filters from `...`, pages through results, returns a typed tibble |
+| `tbr_download(slug, dir)` | Fetch the bulk file, with caching, and return its path |
+| `tbr_read_bulk(path)` | Read a downloaded CSV or ZIP into a tibble |
 
 Internal helpers:
 
@@ -121,7 +121,7 @@ Internal helpers:
   per minute. Default throttle: 50 requests per minute, adjustable with an
   option. Pages are requested in a plain loop, which parses each page as it
   arrives instead of holding every response in memory.
-- **Vector filters.** `ontl_get("dprf_acidenterodoviafederal", int_ano =
+- **Vector filters.** `tbr_get("dprf_acidenterodoviafederal", int_ano =
   2023:2025)` sends one query with an array parameter. This works around the
   missing range filters.
 - **Checked filters.** The server ignores what it does not understand, so
@@ -133,7 +133,7 @@ Internal helpers:
   errors that say a filter is missing and list the dataset's columns.
 - **Progress.** A cli progress bar when a query spans more than a few
   pages, and a message with the total row count before fetching.
-- **Caching.** Bulk downloads go to `tools::R_user_dir("rontl", "cache")`
+- **Caching.** Bulk downloads go to `tools::R_user_dir("transportebr", "cache")`
   by default; the user can pass another `dir`. Skip a file if it is
   already there, unless `overwrite = TRUE`. Responses from the API are not
   cached in version 0.1.0.
@@ -142,6 +142,11 @@ Internal helpers:
 - **Bulk types.** The reader detects the decimal mark column by column.
   Dates and ambiguous columns stay as text, because formats vary across
   files.
+- **Name and prefix.** The package was called rontl until the first release.
+  ONTL already gathers the data of the federal agencies, so functions share
+  the package prefix `tbr_` instead of naming the source. CRAN has an
+  unrelated client for the same API, ontlr. Internal names that refer to the
+  server keep `ontl_`.
 - **Dependencies.** Imports: cli, httr2, jsonlite, rlang, tibble. readr is
   suggested, only for the bulk reader. Avoid dplyr in the package.
 
@@ -157,16 +162,16 @@ Write tests first.
 3. A small set of live tests, skipped on CRAN and when offline
    (`skip_on_cran()`, `skip_if_offline()`), checks that the endpoints still
    answer with the expected shape. These tests warn early if the
-   undocumented API changes. `RONTL_LIVE_TESTS=false` turns them off in
-   R-CMD-check, and `RONTL_LIVE_TESTS=true` makes the weekly run fail,
+   undocumented API changes. `TRANSPORTEBR_LIVE_TESTS=false` turns them off in
+   R-CMD-check, and `TRANSPORTEBR_LIVE_TESTS=true` makes the weekly run fail,
    instead of skipping, when the server is unreachable.
 
 ## Milestones
 
-1. `ontl_request()` and `ontl_catalog()`, with fixtures and tests.
-2. `ontl_meta()` and type parsing.
-3. `ontl_get()`: filters, pagination, vector filters, progress, errors.
-4. `ontl_download()` with caching and the Windows-1252 reader.
+1. `ontl_request()` and `tbr_catalog()`, with fixtures and tests.
+2. `tbr_meta()` and type parsing.
+3. `tbr_get()`: filters, pagination, vector filters, progress, errors.
+4. `tbr_download()` with caching and the Windows-1252 reader.
 5. README with a worked example (PRF crashes on one highway), a vignette,
    and the pkgdown site.
 6. GitHub Actions: R-CMD-check on macOS, Windows and Linux, and a weekly
@@ -181,10 +186,8 @@ Write tests first.
   even for small tables. Users can filter on every year (`int_ano =
   2010:2025`).
 - **Views have no id.** Paging through a view with more than 1,000 rows has
-  no guaranteed order, so `ontl_get()` warns when that happens. The views
+  no guaranteed order, so `tbr_get()` warns when that happens. The views
   tested were far smaller.
 - **Full-history queries are slow.** All PRF crashes take about 2,250
-  requests, or 45 minutes under the rate limit. Point users to `ontl_download()` in the docs and in a message
+  requests, or 45 minutes under the rate limit. Point users to `tbr_download()` in the docs and in a message
   when `total` is large.
-- **The name is provisional.** Check CRAN and GitHub for clashes before
-  the first release.

@@ -1,20 +1,20 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# rontl
+# transportebr
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/viniciusoike/rontl/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/viniciusoike/rontl/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/viniciusoike/transportebr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/viniciusoike/transportebr/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-rontl downloads datasets from Brazil’s National Transport and Logistics
-Observatory ([ONTL](https://ontl.infrasa.gov.br/)), maintained by Infra
-S.A. They cover highway, rail, air and water transport: crashes,
-traffic, freight, infrastructure and the statistical yearbook. The
-server filters the rows, so a query for one highway or one year
+transportebr downloads datasets from Brazil’s National Transport and
+Logistics Observatory ([ONTL](https://ontl.infrasa.gov.br/)), maintained
+by Infra S.A. They cover highway, rail, air and water transport:
+crashes, traffic, freight, infrastructure and the statistical yearbook.
+The server filters the rows, so a query for one highway or one year
 downloads only the rows you need.
 
 ONTL does not document this API, and it may change without notice.
@@ -23,19 +23,20 @@ ONTL does not document this API, and it may change without notice.
 
 ``` r
 # install.packages("pak")
-pak::pak("viniciusoike/rontl")
+pak::pak("viniciusoike/transportebr")
 ```
 
 ## Find a dataset
 
-`ontl_catalog()` lists every dataset. `ontl_search()` filters the list
-by name, description or slug and ignores case and accents. The `slug`
+Every function starts with `tbr_`, short for transportebr.
+`tbr_catalog()` lists every dataset. `tbr_search()` filters the list by
+name, description or slug and ignores case and accents. The `slug`
 identifies a dataset in the other functions.
 
 ``` r
-library(rontl)
+library(transportebr)
 
-ontl_search("sinistros em rodovias")[c("slug", "name", "bulk_file")]
+tbr_search("sinistros em rodovias")[c("slug", "name", "bulk_file")]
 #> # A tibble: 2 × 3
 #>   slug                                    name                         bulk_file
 #>   <chr>                                   <chr>                        <chr>    
@@ -43,10 +44,10 @@ ontl_search("sinistros em rodovias")[c("slug", "name", "bulk_file")]
 #> 2 dprf_acidenterodoviafederal             Sinistros em rodovias feder… 128.csv
 ```
 
-`ontl_meta()` lists the columns of a dataset, with a sample value.
+`tbr_meta()` lists the columns of a dataset, with a sample value.
 
 ``` r
-ontl_meta("dprf_acidenterodoviafederal")
+tbr_meta("dprf_acidenterodoviafederal")
 #> # A tibble: 38 × 3
 #>    column                        type                        sample             
 #>    <chr>                         <chr>                       <chr>              
@@ -65,12 +66,12 @@ ontl_meta("dprf_acidenterodoviafederal")
 
 ## Example: crashes on one highway
 
-`ontl_get()` takes filters as `column = value`. This query returns the
+`tbr_get()` takes filters as `column = value`. This query returns the
 crashes that the Federal Highway Police (PRF) recorded on BR-116 in the
 state of São Paulo in 2025.
 
 ``` r
-crashes <- ontl_get(
+crashes <- tbr_get(
   "dprf_acidenterodoviafederal",
   int_ano = 2025,
   vhr_uf = "SP",
@@ -83,7 +84,7 @@ dim(crashes)
 
 With `clean = TRUE`, column names lose their type prefix:
 `vhr_causadoacidente` becomes `causadoacidente`. The summary below uses
-dplyr, which rontl does not install.
+dplyr, which transportebr does not install.
 
 ``` r
 library(dplyr)
@@ -108,14 +109,14 @@ crashes |>
 ## Full history
 
 Some datasets have a file with every record, listed in the `bulk_file`
-column of the catalog. `ontl_download()` caches the file and returns its
-path, and `ontl_read_bulk()` reads it. The reader needs the readr
+column of the catalog. `tbr_download()` caches the file and returns its
+path, and `tbr_read_bulk()` reads it. The reader needs the readr
 package.
 
 ``` r
-path <- ontl_download("antaq_cargaconteinerizada")
-cargo <- ontl_read_bulk(path)
+path <- tbr_download("antaq_cargaconteinerizada")
+cargo <- tbr_read_bulk(path)
 ```
 
-[Getting started with rontl](vignettes/rontl.Rmd) covers filters on
-several values, request limits and bulk files.
+[Getting started with transportebr](vignettes/transportebr.Rmd) covers
+filters on several values, request limits and bulk files.

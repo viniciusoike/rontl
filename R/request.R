@@ -28,7 +28,7 @@ ontl_request <- function(
   return(body)
 }
 
-#' Translate connection failures into a rontl error
+#' Translate connection failures into a transportebr error
 #' @noRd
 with_connection_error <- function(expr, call) {
   resp <- rlang::try_fetch(
@@ -39,7 +39,7 @@ with_connection_error <- function(expr, call) {
           "Could not reach the ONTL server.",
           "i" = "Check your internet connection, or try again later."
         ),
-        class = "rontl_error_connection",
+        class = "transportebr_error_connection",
         parent = cnd,
         call = call
       )
@@ -72,14 +72,14 @@ build_request <- function(path, query, call) {
   return(req)
 }
 
-#' Request rate, from the `rontl.requests_per_minute` option
+#' Request rate, from the `transportebr.requests_per_minute` option
 #' @noRd
 requests_per_minute <- function(call) {
-  rate <- getOption("rontl.requests_per_minute", 50)
+  rate <- getOption("transportebr.requests_per_minute", 50)
   ok <- is.numeric(rate) && length(rate) == 1 && is.finite(rate) && rate > 0
   if (!ok) {
     cli::cli_abort(
-      "The {.code rontl.requests_per_minute} option must be a positive number.",
+      "The {.code transportebr.requests_per_minute} option must be a positive number.",
       call = call
     )
   }
@@ -117,7 +117,7 @@ check_status <- function(resp, call) {
   if (status == 404) {
     cli::cli_abort(
       "The ONTL server found nothing at this address (HTTP 404).",
-      class = "rontl_error_not_found",
+      class = "transportebr_error_not_found",
       call = call
     )
   }
@@ -125,9 +125,9 @@ check_status <- function(resp, call) {
     cli::cli_abort(
       c(
         "The ONTL server received too many requests (HTTP 429).",
-        "i" = "Wait a minute, or lower {.code options(rontl.requests_per_minute = )}."
+        "i" = "Wait a minute, or lower {.code options(transportebr.requests_per_minute = )}."
       ),
-      class = "rontl_error_rate_limit",
+      class = "transportebr_error_rate_limit",
       call = call
     )
   }
@@ -135,7 +135,7 @@ check_status <- function(resp, call) {
   if (status == 400 && grepl("filtro", if (is.null(detail)) "" else detail)) {
     cli::cli_abort(
       "ONTL requires at least one filter for this dataset.",
-      class = "rontl_error_filter_required",
+      class = "transportebr_error_filter_required",
       call = call
     )
   }
@@ -145,7 +145,7 @@ check_status <- function(resp, call) {
         "The query is too long for the ONTL server (HTTP 414).",
         "i" = "Split long vectors of filter values into several calls."
       ),
-      class = "rontl_error_http",
+      class = "transportebr_error_http",
       call = call
     )
   }
@@ -154,7 +154,7 @@ check_status <- function(resp, call) {
       "The ONTL server returned an error (HTTP {status}).",
       "x" = if (!is.null(detail)) "Server message: {detail}"
     ),
-    class = "rontl_error_http",
+    class = "transportebr_error_http",
     call = call
   )
 }
@@ -188,10 +188,10 @@ parse_body <- function(resp, simplify, call) {
 abort_response <- function(call, parent = NULL) {
   cli::cli_abort(
     c(
-      "The ONTL server sent a response that rontl does not understand.",
+      "The ONTL server sent a response that transportebr does not understand.",
       "i" = "The site may be under maintenance, or the API may have changed."
     ),
-    class = "rontl_error_response",
+    class = "transportebr_error_response",
     parent = parent,
     call = call
   )
