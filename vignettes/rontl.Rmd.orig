@@ -27,7 +27,7 @@ library(rontl)
 
 ## Find a dataset
 
-`ontl_search()` matches a regular expression against the name and description of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
+`ontl_search()` matches a regular expression against the name, description and slug of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
 
 ```{r search}
 waterways <- ontl_search("hidrovia")
@@ -74,6 +74,19 @@ aggregate(qtdmortos ~ classificacaoacidente, data = acre, FUN = sum)
 ```
 
 To count deaths, add up `qtdmortos` instead of counting the crashes labelled "Com Vítimas Fatais".
+
+The coordinates need the same care. ONTL sends those of 2024 without a usable decimal point.
+
+```{r coordinates}
+aggregate(cbind(latitude, longitude) ~ ano, data = acre, FUN = min)
+```
+
+The scale varies from row to row, so dividing by one number does not repair them. The `mes` column is also empty in these rows, so take the month from `datainversa`.
+
+```{r month}
+sum(!is.na(acre$mes))
+table(format(acre$datainversa, "%m"))
+```
 
 ### What the API requires
 

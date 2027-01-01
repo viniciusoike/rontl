@@ -27,7 +27,7 @@ publish one.
 }
 \description{
 \code{ontl_catalog()} downloads the full catalog. \code{ontl_search()} keeps the
-datasets whose name or description matches a pattern.
+datasets whose name, description or slug matches a pattern.
 }
 \details{
 ONTL files some datasets under two folders. Those appear once per folder,

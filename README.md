@@ -29,7 +29,7 @@ pak::pak("viniciusoike/rontl")
 ## Find a dataset
 
 `ontl_catalog()` lists every dataset. `ontl_search()` filters the list
-by name or description and ignores case and accents. The `slug`
+by name, description or slug and ignores case and accents. The `slug`
 identifies a dataset in the other functions.
 
 ``` r

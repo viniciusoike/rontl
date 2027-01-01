@@ -100,6 +100,24 @@ test_that("a new file replaces one saved with another extension", {
   expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), path)
 })
 
+test_that("a refresh warns when the old file cannot be deleted", {
+  local_bulk_server()
+  local_mocked_bindings(remove_files = \(paths) rep(FALSE, length(paths)))
+  dir <- withr::local_tempdir()
+  zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
+  writeLines("old", zip)
+  expect_warning(
+    path <- suppressMessages(ontl_download(
+      crashes,
+      dir = dir,
+      overwrite = TRUE
+    )),
+    "dprf_acidenterodoviafederal.zip",
+    class = "rontl_warning_old_file"
+  )
+  expect_equal(readLines(path), c("a;b", "1;2"))
+})
+
 test_that("the newest file wins when both extensions are present", {
   # An old file can survive a refresh, for example while a program holds it.
   dir <- withr::local_tempdir()

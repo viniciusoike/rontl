@@ -26,11 +26,23 @@ test_that("ontl_get() accepts several values for one column", {
 })
 
 test_that("ontl_get() keeps columns and types when nothing matches", {
-  with_mock_api(rows <- ontl_get(crashes, int_ano = 1900))
+  with_mock_api(
+    rows <- suppressMessages(ontl_get(crashes, int_ano = 1900))
+  )
   expect_equal(dim(rows), c(0, 38))
   expect_type(rows$int_ano, "integer")
   expect_type(rows$vhr_uf, "character")
   expect_s3_class(rows$dte_datainversa, "POSIXct")
+})
+
+test_that("ontl_get() says when nothing matches", {
+  local_fake_server(fake_rows, fake_types)
+  expect_message(
+    rows <- ontl_get("teste", int_ano = 2025, vhr_uf = "sp"),
+    "No rows match.*case-sensitive"
+  )
+  expect_equal(nrow(rows), 0)
+  expect_no_message(ontl_get("teste", int_ano = 2025, vhr_uf = "SP"))
 })
 
 test_that("ontl_get() without filters explains that one is needed", {
@@ -289,7 +301,7 @@ test_that("ontl_get() sends numbers and timestamps without losing digits", {
   dat <- data.frame(int_cod = "1", flt_lat = "1", dtt_hora = "1")
   log <- local_fake_server(dat, types)
   sent <- function(...) {
-    ontl_get("teste", ...)
+    suppressMessages(ontl_get("teste", ...))
     query <- log$queries[[length(log$queries)]]
     return(query[[...names()]])
   }

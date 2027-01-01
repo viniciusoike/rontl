@@ -87,6 +87,13 @@ test_that("ontl_search() matches names and descriptions", {
   expect_equal(by_description$id, 818L)
 })
 
+test_that("ontl_search() matches slugs", {
+  # ONTL names this dataset "Sinistros em rodovias federais", and only its slug
+  # has the more common word.
+  with_mock_api(found <- ontl_search("acidente"))
+  expect_true("dprf_acidenterodoviafederal" %in% found$slug)
+})
+
 test_that("ontl_search() ignores case and accents", {
   with_mock_api({
     accented <- ontl_search("ped\u00e1gio")

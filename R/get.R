@@ -86,6 +86,9 @@ fetch_rows <- function(
 
   n_rows <- min(first$total, max_rows)
   n_pages <- ceiling(n_rows / first$per_page)
+  if (first$total == 0) {
+    inform_no_match()
+  }
   if (n_pages <= 1) {
     pages <- list(first$rows)
   } else {
@@ -176,6 +179,16 @@ fetch_page <- function(slug, query, page, types, call) {
     filters = meta$filters
   )
   return(result)
+}
+
+#' Say that a query matched nothing, since a misspelled value looks the same
+#' @noRd
+inform_no_match <- function() {
+  cli::cli_inform(c(
+    "!" = "No rows match these filters.",
+    "i" = "Text is case-sensitive. {.fun ontl_meta} shows a sample of how each column is written."
+  ))
+  return(invisible(NULL))
 }
 
 #' Announce the size of a query that needs several requests

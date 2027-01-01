@@ -3,7 +3,7 @@
 #' List the datasets in the ONTL catalog
 #'
 #' `ontl_catalog()` downloads the full catalog. `ontl_search()` keeps the
-#' datasets whose name or description matches a pattern.
+#' datasets whose name, description or slug matches a pattern.
 #'
 #' ONTL files some datasets under two folders. Those appear once per folder,
 #' with the same `slug`.
@@ -38,13 +38,15 @@ ontl_search <- function(pattern) {
   check_regex(pattern)
   catalog <- fetch_catalog()
 
-  in_name <- grepl(pattern, strip_accents(catalog$name), ignore.case = TRUE)
-  in_description <- grepl(
-    pattern,
-    strip_accents(catalog$description),
-    ignore.case = TRUE
-  )
-  return(catalog[in_name | in_description, ])
+  matches <- function(text) {
+    return(grepl(pattern, strip_accents(text), ignore.case = TRUE))
+  }
+  # Slugs often keep the common word when ONTL's titles use another, such as
+  # "acidente" for a dataset titled "Sinistros".
+  found <- matches(catalog$name) |
+    matches(catalog$description) |
+    matches(catalog$slug)
+  return(catalog[found, ])
 }
 
 #' Download and flatten the catalog tree
