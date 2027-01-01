@@ -16,12 +16,12 @@ navbar:
 reference:
   - title: Find datasets
     contents:
-      - ontl_catalog
-      - ontl_meta
+      - tbr_catalog
+      - tbr_meta
   - title: Download rows
     contents:
-      - ontl_get
+      - tbr_get
   - title: Bulk files
     contents:
-      - ontl_download
-      - ontl_read_bulk
+      - tbr_download
+      - tbr_read_bulk

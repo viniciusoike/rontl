@@ -9,20 +9,20 @@ max_per_page <- 1000
 #' requires at least one filter.
 #'
 #' Each request returns up to 1,000 rows. The server accepts 60 requests per
-#' minute, so rontl spaces them at 50 per minute by default, or about 50,000
-#' rows per minute. Set `options(rontl.requests_per_minute = )` to change the
-#' pace. For the full history of a large dataset, check whether the catalog
-#' lists a `bulk_file`.
+#' minute, so transportebr spaces them at 50 per minute by default, or about
+#' 50,000 rows per minute. Set `options(transportebr.requests_per_minute = )`
+#' to change the pace. For the full history of a large dataset, check whether
+#' the catalog lists a `bulk_file`.
 #'
 #' The API has no range filters. To select a period, pass every year, as in
 #' `int_ano = 2020:2025`.
 #'
-#' @inheritParams ontl_meta
+#' @inheritParams tbr_meta
 #' @param ... <[`dynamic-dots`][rlang::dyn-dots]> Filters, written as
 #'   `column = value`. A vector matches any of its values, and filters on
 #'   different columns must all match. Text is case-sensitive. Dates can be
 #'   `Date` objects or `"YYYY-MM-DD"` strings. Find the columns with
-#'   [ontl_meta()].
+#'   [tbr_meta()].
 #' @param max_rows Maximum number of rows to return.
 #' @param clean If `TRUE`, drop the type prefix from column names, so that
 #'   `int_ano` becomes `ano`. Names that would repeat keep their prefix.
@@ -30,13 +30,13 @@ max_per_page <- 1000
 #'
 #' @return A tibble with one row per record, sorted by the dataset's id
 #'   column. Datasets without an id, such as the yearbook, keep the server's
-#'   order, and `ontl_get()` warns when they need more than one request. Column types follow the types listed by
-#'   [ontl_meta()]. Timestamps are labelled UTC, but hold the clock time sent
+#'   order, and `tbr_get()` warns when they need more than one request. Column types follow the types listed by
+#'   [tbr_meta()]. Timestamps are labelled UTC, but hold the clock time sent
 #'   by the API, which does not state a time zone.
 #' @export
 #' @examplesIf interactive()
 #' # Crashes on federal highway BR-116 in Ceará, in 2025
-#' ontl_get(
+#' tbr_get(
 #'   "dprf_acidenterodoviafederal",
 #'   int_ano = 2025,
 #'   vhr_uf = "CE",
@@ -44,8 +44,8 @@ max_per_page <- 1000
 #' )
 #'
 #' # Two years, first 100 rows
-#' ontl_get("antt_pracaspedagio", int_ano = 2007:2008, max_rows = 100)
-ontl_get <- function(slug, ..., max_rows = Inf, clean = FALSE) {
+#' tbr_get("antt_pracaspedagio", int_ano = 2007:2008, max_rows = 100)
+tbr_get <- function(slug, ..., max_rows = Inf, clean = FALSE) {
   check_slug(slug)
   check_max_rows(max_rows)
   check_flag(clean)
@@ -123,7 +123,7 @@ check_rows <- function(rows, n_rows, n_pages, id, call) {
         "This dataset has no id column, so some rows may be repeated or missing.",
         "i" = "Use filters that match at most {max_per_page} rows per call to avoid this."
       ),
-      class = "rontl_warning_unsorted",
+      class = "transportebr_warning_unsorted",
       call = call
     )
   }
@@ -139,7 +139,7 @@ check_rows <- function(rows, n_rows, n_pages, id, call) {
         problem,
         "i" = "ONTL may have updated the dataset during the download. Try again."
       ),
-      class = "rontl_warning_incomplete",
+      class = "transportebr_warning_incomplete",
       call = call
     )
   }
@@ -158,7 +158,7 @@ fetch_page <- function(slug, query, page, types, call) {
       simplify = TRUE,
       call = call
     ),
-    rontl_error_filter_required = function(cnd) {
+    transportebr_error_filter_required = function(cnd) {
       abort_filter_required(names(types), call)
     }
   )
@@ -186,7 +186,7 @@ fetch_page <- function(slug, query, page, types, call) {
 inform_no_match <- function() {
   cli::cli_inform(c(
     "!" = "No rows match these filters.",
-    "i" = "Text is case-sensitive. {.fun ontl_meta} shows a sample of how each column is written."
+    "i" = "Text is case-sensitive. {.fun tbr_meta} shows a sample of how each column is written."
   ))
   return(invisible(NULL))
 }
@@ -195,12 +195,14 @@ inform_no_match <- function() {
 #' @noRd
 inform_size <- function(total, n_rows, n_pages) {
   number <- function(x) format(x, big.mark = ",", scientific = FALSE)
-  minutes <- ceiling(n_pages / getOption("rontl.requests_per_minute", 50))
+  minutes <- ceiling(
+    n_pages / getOption("transportebr.requests_per_minute", 50)
+  )
   cli::cli_inform(c(
     "i" = "Downloading {number(n_rows)} of {number(total)} matching rows in {number(n_pages)} requests.",
     "i" = if (minutes > 1) "This takes at least {minutes - 1} minute{?s}.",
     "i" = if (minutes > 5) {
-      "Some datasets have a full-history file: see {.field bulk_file} in {.run rontl::ontl_catalog()}."
+      "Some datasets have a full-history file: see {.field bulk_file} in {.run transportebr::tbr_catalog()}."
     }
   ))
   return(invisible(NULL))
@@ -246,9 +248,9 @@ check_applied <- function(applied, filters, call) {
     cli::cli_abort(
       c(
         "The ONTL server ignored the filter{?s} on {.field {names(filters)[!same]}}.",
-        "i" = "The rows it returned do not match your query, so rontl discarded them."
+        "i" = "The rows it returned do not match your query, so transportebr discarded them."
       ),
-      class = "rontl_error_response",
+      class = "transportebr_error_response",
       call = call
     )
   }
@@ -263,7 +265,7 @@ abort_filter_required <- function(columns, call) {
       "i" = "Filter by any column, such as {.field {example}}.",
       "i" = "Columns: {.field {columns}}."
     ),
-    class = "rontl_error_filter_required",
+    class = "transportebr_error_filter_required",
     call = call
   )
 }

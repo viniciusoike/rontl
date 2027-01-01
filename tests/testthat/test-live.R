@@ -2,7 +2,7 @@
 
 test_that("live: the catalog still lists datasets", {
   skip_if_not_live()
-  catalog <- ontl_catalog()
+  catalog <- tbr_catalog()
   expect_gt(nrow(catalog), 200)
   expect_false(anyNA(catalog$slug))
   crashes <- catalog[catalog$slug == "dprf_acidenterodoviafederal", ]
@@ -11,7 +11,7 @@ test_that("live: the catalog still lists datasets", {
 
 test_that("live: the metadata still declares SQL types", {
   skip_if_not_live()
-  meta <- ontl_meta("dprf_acidenterodoviafederal")
+  meta <- tbr_meta("dprf_acidenterodoviafederal")
   expect_true(all(c("int_ano", "vhr_uf", "vhr_rodovia") %in% meta$column))
   expect_equal(meta$type[meta$column == "int_ano"], "integer")
   # A type outside this list would come back unparsed.
@@ -20,7 +20,7 @@ test_that("live: the metadata still declares SQL types", {
 
 test_that("live: filters, lists of values and sorting still work", {
   skip_if_not_live()
-  rows <- suppressMessages(ontl_get(
+  rows <- suppressMessages(tbr_get(
     "dprf_acidenterodoviafederal",
     int_ano = 2024:2025,
     vhr_uf = "AC",
@@ -35,8 +35,8 @@ test_that("live: filters, lists of values and sorting still work", {
 test_that("live: the server still refuses queries without a filter", {
   skip_if_not_live()
   expect_error(
-    ontl_get("dprf_acidenterodoviafederal"),
-    class = "rontl_error_filter_required"
+    tbr_get("dprf_acidenterodoviafederal"),
+    class = "transportebr_error_filter_required"
   )
 })
 
@@ -44,11 +44,11 @@ test_that("live: a small bulk file downloads and reads", {
   skip_if_not_live()
   skip_if_not_installed("readr")
   # 1 MB, the smallest file in the catalog.
-  path <- suppressMessages(ontl_download(
+  path <- suppressMessages(tbr_download(
     "antaq_cargaconteinerizada",
     dir = withr::local_tempdir()
   ))
-  rows <- ontl_read_bulk(path)
+  rows <- tbr_read_bulk(path)
   expect_gt(nrow(rows), 1000)
   expect_type(rows$Ano, "double")
   expect_type(rows[["Peso Carga Conteinerizada"]], "double")

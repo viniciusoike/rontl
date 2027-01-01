@@ -1,7 +1,7 @@
 crashes <- "dprf_acidenterodoviafederal"
 
-test_that("ontl_meta() describes each column", {
-  with_mock_api(meta <- ontl_meta(crashes))
+test_that("tbr_meta() describes each column", {
+  with_mock_api(meta <- tbr_meta(crashes))
   expect_s3_class(meta, "tbl_df")
   expect_named(meta, c("column", "type", "sample"))
   expect_equal(nrow(meta), 38)
@@ -13,25 +13,25 @@ test_that("ontl_meta() describes each column", {
   expect_equal(date$type, "timestamp without time zone")
 })
 
-test_that("ontl_meta() marks columns with a null sample as missing", {
-  with_mock_api(meta <- ontl_meta(crashes))
+test_that("tbr_meta() marks columns with a null sample as missing", {
+  with_mock_api(meta <- tbr_meta(crashes))
   expect_identical(meta$sample[meta$column == "int_mes"], NA_character_)
 })
 
-test_that("ontl_meta() names a dataset that does not exist", {
+test_that("tbr_meta() names a dataset that does not exist", {
   with_mock_api({
     cnd <- expect_error(
-      ontl_meta("nao_existe"),
+      tbr_meta("nao_existe"),
       "nao_existe",
-      class = "rontl_error_not_found"
+      class = "transportebr_error_not_found"
     )
   })
-  expect_match(conditionMessage(cnd), "ontl_search")
+  expect_match(conditionMessage(cnd), "tbr_search")
 })
 
-test_that("ontl_meta() rejects slugs that cannot be part of an address", {
+test_that("tbr_meta() rejects slugs that cannot be part of an address", {
   for (bad in list(1, "", NA_character_, "a/b", "a b", "a?b=1", c("a", "b"))) {
-    expect_error(ontl_meta(bad), "slug")
+    expect_error(tbr_meta(bad), "slug")
   }
 })
 
@@ -40,10 +40,10 @@ test_that("a meta response without column types gives a classed error", {
     headers = "Content-Type: application/json",
     body = charToRaw('{"schema":"x"}')
   )
-  expect_error(ontl_meta(crashes), class = "rontl_error_response")
+  expect_error(tbr_meta(crashes), class = "transportebr_error_response")
 })
 
-test_that("ontl_meta() writes sample numbers in full", {
+test_that("tbr_meta() writes sample numbers in full", {
   local_response(
     headers = "Content-Type: application/json",
     body = charToRaw(paste0(
@@ -52,20 +52,20 @@ test_that("ontl_meta() writes sample numbers in full", {
     ))
   )
   withr::local_options(OutDec = ",")
-  expect_equal(ontl_meta("teste")$sample, c("100000", "0.00001"))
+  expect_equal(tbr_meta("teste")$sample, c("100000", "0.00001"))
 })
 
-test_that("ontl_meta() shows sample text exactly as stored", {
+test_that("tbr_meta() shows sample text exactly as stored", {
   local_response(
     headers = "Content-Type: application/json",
     body = charToRaw(
       '{"types":{"a":"text","b":"text"},"sample":{"a":" abc ","b":""}}'
     )
   )
-  expect_identical(ontl_meta("teste")$sample, c(" abc ", ""))
+  expect_identical(tbr_meta("teste")$sample, c(" abc ", ""))
 })
 
-test_that("ontl_meta() writes sample numbers with all their digits", {
+test_that("tbr_meta() writes sample numbers with all their digits", {
   local_response(
     headers = "Content-Type: application/json",
     body = charToRaw(paste0(
@@ -73,7 +73,7 @@ test_that("ontl_meta() writes sample numbers with all their digits", {
       '"sample":{"a":0.12345678901234567,"b":104.2}}'
     ))
   )
-  sample <- ontl_meta("teste")$sample
+  sample <- tbr_meta("teste")$sample
   # Compared through the JSON parser: R's own reading of a number this long
   # can differ in the last bit on some platforms.
   expect_identical(
@@ -89,6 +89,6 @@ test_that("metadata with a missing or malformed type gives a classed error", {
       headers = "Content-Type: application/json",
       body = charToRaw(paste0('{"types":', types, "}"))
     )
-    expect_error(ontl_meta("teste"), class = "rontl_error_response")
+    expect_error(tbr_meta("teste"), class = "transportebr_error_response")
   }
 })

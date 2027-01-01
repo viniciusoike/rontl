@@ -4,7 +4,7 @@ test_that("a missing resource gives a classed error", {
     headers = "Content-Type: application/json",
     body = charToRaw('{"error":"Dataset n\\u00e3o encontrado"}')
   )
-  expect_error(ontl_catalog(), class = "rontl_error_not_found")
+  expect_error(tbr_catalog(), class = "transportebr_error_not_found")
 })
 
 test_that("a server error shows the status and no HTML", {
@@ -13,7 +13,7 @@ test_that("a server error shows the status and no HTML", {
     headers = "Content-Type: text/html",
     body = charToRaw("<!DOCTYPE html><html>Server Error</html>")
   )
-  cnd <- expect_error(ontl_catalog(), class = "rontl_error_http")
+  cnd <- expect_error(tbr_catalog(), class = "transportebr_error_http")
   expect_match(conditionMessage(cnd), "500")
   expect_no_match(conditionMessage(cnd), "DOCTYPE")
 })
@@ -25,19 +25,19 @@ test_that("other errors keep the message sent by the server", {
     body = charToRaw('{"error":"Mensagem {do} servidor"}')
   )
   expect_error(
-    ontl_catalog(),
+    tbr_catalog(),
     "Mensagem {do} servidor",
     fixed = TRUE,
-    class = "rontl_error_http"
+    class = "transportebr_error_http"
   )
 })
 
 test_that("exceeding the rate limit points to the option", {
   local_response(status_code = 429)
   expect_error(
-    ontl_catalog(),
-    "rontl.requests_per_minute",
-    class = "rontl_error_rate_limit"
+    tbr_catalog(),
+    "transportebr.requests_per_minute",
+    class = "transportebr_error_rate_limit"
   )
 })
 
@@ -47,14 +47,14 @@ test_that("a page that is not JSON gives a classed error", {
     headers = "Content-Type: text/html",
     body = charToRaw("<html>Em manuten\u00e7\u00e3o</html>")
   )
-  expect_error(ontl_catalog(), class = "rontl_error_response")
+  expect_error(tbr_catalog(), class = "transportebr_error_response")
 })
 
 test_that("a connection failure gives a classed error", {
   httr2::local_mocked_responses(function(req) {
     rlang::abort("Could not resolve host", class = "httr2_failure")
   })
-  expect_error(ontl_catalog(), class = "rontl_error_connection")
+  expect_error(tbr_catalog(), class = "transportebr_error_connection")
 })
 
 test_that("requests go to the ONTL host with a generic user agent", {
@@ -63,7 +63,7 @@ test_that("requests go to the ONTL host with a generic user agent", {
     sent <<- req
     httr2::response_json(body = list())
   })
-  ontl_catalog()
+  tbr_catalog()
   expect_equal(
     sent$url,
     "https://ontl-apim.infrasa.gov.br/api/gerencial/tree"
@@ -74,8 +74,8 @@ test_that("requests go to the ONTL host with a generic user agent", {
 test_that("the throttle option must be a positive number", {
   local_response(status_code = 200)
   for (bad in list(0, -1, NA, "fast", c(1, 2))) {
-    withr::local_options(rontl.requests_per_minute = bad)
-    expect_error(ontl_catalog(), "rontl.requests_per_minute")
+    withr::local_options(transportebr.requests_per_minute = bad)
+    expect_error(tbr_catalog(), "transportebr.requests_per_minute")
   }
 })
 

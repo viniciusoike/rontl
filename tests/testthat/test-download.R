@@ -1,9 +1,9 @@
 crashes <- "dprf_acidenterodoviafederal"
 
-test_that("ontl_download() saves the bulk file under the dataset's name", {
+test_that("tbr_download() saves the bulk file under the dataset's name", {
   log <- local_bulk_server()
   dir <- withr::local_tempdir()
-  path <- suppressMessages(ontl_download(crashes, dir = dir))
+  path <- suppressMessages(tbr_download(crashes, dir = dir))
   expect_equal(path, file.path(dir, "dprf_acidenterodoviafederal.csv"))
   expect_equal(readLines(path), c("a;b", "1;2"))
   expect_equal(
@@ -14,37 +14,37 @@ test_that("ontl_download() saves the bulk file under the dataset's name", {
   expect_equal(list.files(dir), basename(path))
 })
 
-test_that("ontl_download() creates the folder", {
+test_that("tbr_download() creates the folder", {
   local_bulk_server()
   dir <- file.path(withr::local_tempdir(), "a", "b")
-  path <- suppressMessages(ontl_download(crashes, dir = dir))
+  path <- suppressMessages(tbr_download(crashes, dir = dir))
   expect_true(file.exists(path))
 })
 
-test_that("ontl_download() uses the rontl.cache_dir option by default", {
+test_that("tbr_download() uses the transportebr.cache_dir option by default", {
   local_bulk_server()
   dir <- withr::local_tempdir()
-  withr::local_options(rontl.cache_dir = dir)
-  path <- suppressMessages(ontl_download(crashes))
+  withr::local_options(transportebr.cache_dir = dir)
+  path <- suppressMessages(tbr_download(crashes))
   expect_equal(path, file.path(dir, "dprf_acidenterodoviafederal.csv"))
 })
 
-test_that("ontl_download() reuses a file without any request", {
+test_that("tbr_download() reuses a file without any request", {
   dir <- withr::local_tempdir()
   path <- file.path(dir, "dprf_acidenterodoviafederal.csv")
   writeLines("old", path)
   httr2::local_mocked_responses(function(req) stop("unexpected request"))
-  expect_message(found <- ontl_download(crashes, dir = dir), "overwrite")
+  expect_message(found <- tbr_download(crashes, dir = dir), "overwrite")
   expect_equal(found, path)
   expect_equal(readLines(path), "old")
 })
 
-test_that("ontl_download(overwrite = TRUE) replaces the file", {
+test_that("tbr_download(overwrite = TRUE) replaces the file", {
   local_bulk_server()
   dir <- withr::local_tempdir()
   path <- file.path(dir, "dprf_acidenterodoviafederal.csv")
   writeLines("old", path)
-  suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE))
+  suppressMessages(tbr_download(crashes, dir = dir, overwrite = TRUE))
   expect_equal(readLines(path), c("a;b", "1;2"))
 })
 
@@ -54,8 +54,8 @@ test_that("a failed download keeps the old file and leaves no partial file", {
   path <- file.path(dir, "dprf_acidenterodoviafederal.csv")
   writeLines("old", path)
   expect_error(
-    suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE)),
-    class = "rontl_error_not_found"
+    suppressMessages(tbr_download(crashes, dir = dir, overwrite = TRUE)),
+    class = "transportebr_error_not_found"
   )
   expect_equal(list.files(dir), basename(path))
   expect_equal(readLines(path), "old")
@@ -73,8 +73,8 @@ test_that("an incomplete response never replaces a saved file", {
   for (response in incomplete) {
     local_bulk_server(body = response$body, status = response$status)
     expect_error(
-      suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE)),
-      class = "rontl_error_response"
+      suppressMessages(tbr_download(crashes, dir = dir, overwrite = TRUE)),
+      class = "transportebr_error_response"
     )
     expect_equal(readLines(path), "old")
   }
@@ -84,8 +84,8 @@ test_that("a file that is not a ZIP is not saved as one", {
   local_bulk_server(body = "PK, but not really", bulk_file = "128.zip")
   dir <- withr::local_tempdir()
   expect_error(
-    suppressMessages(ontl_download(crashes, dir = dir)),
-    class = "rontl_error_response"
+    suppressMessages(tbr_download(crashes, dir = dir)),
+    class = "transportebr_error_response"
   )
   expect_length(list.files(dir), 0)
 })
@@ -95,9 +95,9 @@ test_that("a new file replaces one saved with another extension", {
   dir <- withr::local_tempdir()
   zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
   writeLines("old", zip)
-  path <- suppressMessages(ontl_download(crashes, dir = dir, overwrite = TRUE))
+  path <- suppressMessages(tbr_download(crashes, dir = dir, overwrite = TRUE))
   expect_equal(list.files(dir), basename(path))
-  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), path)
+  expect_equal(suppressMessages(tbr_download(crashes, dir = dir)), path)
 })
 
 test_that("a refresh warns when the old file cannot be deleted", {
@@ -107,13 +107,13 @@ test_that("a refresh warns when the old file cannot be deleted", {
   zip <- file.path(dir, "dprf_acidenterodoviafederal.zip")
   writeLines("old", zip)
   expect_warning(
-    path <- suppressMessages(ontl_download(
+    path <- suppressMessages(tbr_download(
       crashes,
       dir = dir,
       overwrite = TRUE
     )),
     "dprf_acidenterodoviafederal.zip",
-    class = "rontl_warning_old_file"
+    class = "transportebr_warning_old_file"
   )
   expect_equal(readLines(path), c("a;b", "1;2"))
 })
@@ -127,49 +127,49 @@ test_that("the newest file wins when both extensions are present", {
   now <- Sys.time()
   Sys.setFileTime(csv, now - 3600)
   Sys.setFileTime(zip, now)
-  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), zip)
+  expect_equal(suppressMessages(tbr_download(crashes, dir = dir)), zip)
   Sys.setFileTime(zip, now - 7200)
-  expect_equal(suppressMessages(ontl_download(crashes, dir = dir)), csv)
+  expect_equal(suppressMessages(tbr_download(crashes, dir = dir)), csv)
 })
 
 test_that("a folder with the file's name is not taken for the file", {
   local_bulk_server()
   dir <- withr::local_tempdir()
   dir.create(file.path(dir, "dprf_acidenterodoviafederal.zip"))
-  path <- suppressMessages(ontl_download(crashes, dir = dir))
+  path <- suppressMessages(tbr_download(crashes, dir = dir))
   expect_equal(readLines(path), c("a;b", "1;2"))
 })
 
-test_that("ontl_download() refuses a web page in place of a file", {
+test_that("tbr_download() refuses a web page in place of a file", {
   local_bulk_server(body = "<html></html>", type = "text/html; charset=UTF-8")
   dir <- withr::local_tempdir()
   expect_error(
-    suppressMessages(ontl_download(crashes, dir = dir)),
-    class = "rontl_error_response"
+    suppressMessages(tbr_download(crashes, dir = dir)),
+    class = "transportebr_error_response"
   )
   expect_length(list.files(dir), 0)
 })
 
-test_that("ontl_download() explains when a dataset has no bulk file", {
+test_that("tbr_download() explains when a dataset has no bulk file", {
   local_bulk_server()
   cnd <- expect_error(
-    ontl_download("antt_pracaspedagio", dir = withr::local_tempdir()),
-    class = "rontl_error_no_bulk_file"
+    tbr_download("antt_pracaspedagio", dir = withr::local_tempdir()),
+    class = "transportebr_error_no_bulk_file"
   )
-  expect_match(conditionMessage(cnd), "ontl_get")
+  expect_match(conditionMessage(cnd), "tbr_get")
 })
 
-test_that("ontl_download() names a dataset that does not exist", {
+test_that("tbr_download() names a dataset that does not exist", {
   local_bulk_server()
   expect_error(
-    ontl_download("nao_existe", dir = withr::local_tempdir()),
+    tbr_download("nao_existe", dir = withr::local_tempdir()),
     "nao_existe",
-    class = "rontl_error_not_found"
+    class = "transportebr_error_not_found"
   )
 })
 
-test_that("ontl_download() checks its arguments", {
-  expect_error(ontl_download("a/b"), "slug")
-  expect_error(ontl_download(crashes, dir = 1), "dir")
-  expect_error(ontl_download(crashes, overwrite = "yes"), "overwrite")
+test_that("tbr_download() checks its arguments", {
+  expect_error(tbr_download("a/b"), "slug")
+  expect_error(tbr_download(crashes, dir = 1), "dir")
+  expect_error(tbr_download(crashes, overwrite = "yes"), "overwrite")
 })

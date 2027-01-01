@@ -1,30 +1,30 @@
 ---
-title: "Getting started with rontl"
+title: "Getting started with transportebr"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting started with rontl}
+  %\VignetteIndexEntry{Getting started with transportebr}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-<!-- rontl.Rmd is generated from rontl.Rmd.orig. See precompute.R. -->
+<!-- transportebr.Rmd is generated from transportebr.Rmd.orig. See precompute.R. -->
 
 
 
-rontl reads the datasets of Brazil's National Transport and Logistics Observatory (ONTL). A typical session has three steps: find a dataset, check its columns, and download the rows you need.
+transportebr reads the datasets of Brazil's National Transport and Logistics Observatory (ONTL). A typical session has three steps: find a dataset, check its columns, and download the rows you need. Every function starts with `tbr_`, short for transportebr.
 
 
 ``` r
-library(rontl)
+library(transportebr)
 ```
 
 ## Find a dataset
 
-`ontl_search()` matches a regular expression against the name, description and slug of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
+`tbr_search()` matches a regular expression against the name, description and slug of each dataset. It ignores case and accents. Names and descriptions are in Portuguese.
 
 
 ``` r
-waterways <- ontl_search("hidrovia")
+waterways <- tbr_search("hidrovia")
 waterways[c("slug", "name", "bulk_file")]
 #> # A tibble: 2 × 3
 #>   slug                        name                                     bulk_file
@@ -33,13 +33,13 @@ waterways[c("slug", "name", "bulk_file")]
 #> 2 dnit_kmhidroviassnv         Quilômetros de hidrovias por situação e… <NA>
 ```
 
-The `slug` identifies the dataset in the other functions. `ontl_catalog()` returns the whole list, and its `folder` column shows how ONTL organizes it.
+The `slug` identifies the dataset in the other functions. `tbr_catalog()` returns the whole list, and its `folder` column shows how ONTL organizes it.
 
 ## Check the columns
 
 
 ``` r
-ontl_meta("antt_pracaspedagio")
+tbr_meta("antt_pracaspedagio")
 #> # A tibble: 19 × 3
 #>    column                  type                        sample                   
 #>    <chr>                   <chr>                       <chr>                    
@@ -72,7 +72,7 @@ Each filter is a column name and a value. Rows must match every filter.
 
 
 ``` r
-tolls <- ontl_get("antt_pracaspedagio", vhr_uf = "SP", vhr_situacao = "Ativo")
+tolls <- tbr_get("antt_pracaspedagio", vhr_uf = "SP", vhr_situacao = "Ativo")
 tolls[c("vhr_rodovia", "vhr_pracapedagio", "flt_km", "vhr_sentido")]
 #> # A tibble: 73 × 4
 #>    vhr_rodovia vhr_pracapedagio                  flt_km vhr_sentido          
@@ -94,7 +94,7 @@ A vector matches any of its values. The API has no range filters, so select a pe
 
 
 ``` r
-acre <- ontl_get(
+acre <- tbr_get(
   "dprf_acidenterodoviafederal",
   int_ano = 2023:2025,
   vhr_uf = "AC",
@@ -151,8 +151,8 @@ The server refuses a query without filters, even for small tables.
 
 
 ``` r
-ontl_get("antt_pracaspedagio")
-#> Error in `ontl_get()`:
+tbr_get("antt_pracaspedagio")
+#> Error in `tbr_get()`:
 #> ! ONTL requires at least one filter for this dataset.
 #> ℹ Filter by any column, such as int_ano.
 #> ℹ Columns: int_idapracaspedagio, vhr_concessionaria, vhr_pracapedagio, int_ano,
@@ -162,12 +162,12 @@ ontl_get("antt_pracaspedagio")
 #>   dtt_etlcarga, and vhr_etlname.
 ```
 
-rontl also stops when a filter names a column that does not exist. The server would ignore it and return more rows than you asked for.
+transportebr also stops when a filter names a column that does not exist. The server would ignore it and return more rows than you asked for.
 
 
 ``` r
-ontl_get("antt_pracaspedagio", ano = 2024)
-#> Error in `ontl_get()`:
+tbr_get("antt_pracaspedagio", ano = 2024)
+#> Error in `tbr_get()`:
 #> ! This dataset has no column ano.
 #> ℹ Columns: int_idapracaspedagio, vhr_concessionaria, vhr_pracapedagio, int_ano,
 #>   vhr_rodovia, int_codigoibgeuf, vhr_uf, flt_km, int_codigoibgemunicipio,
@@ -178,11 +178,11 @@ ontl_get("antt_pracaspedagio", ano = 2024)
 
 ### Large queries
 
-Each request returns up to 1,000 rows, and the server accepts 60 requests per minute. rontl spaces its requests at 50 per minute, or about 50,000 rows per minute. Use `max_rows` to look at a few rows first.
+Each request returns up to 1,000 rows, and the server accepts 60 requests per minute. transportebr spaces its requests at 50 per minute, or about 50,000 rows per minute. Use `max_rows` to look at a few rows first.
 
 
 ``` r
-ontl_get("dprf_acidenterodoviafederal", int_ano = 2025, max_rows = 2)
+tbr_get("dprf_acidenterodoviafederal", int_ano = 2025, max_rows = 2)
 #> # A tibble: 2 × 38
 #>   int_idaacidenterodoviafed…¹ vhr_inaacidenterodov…² dte_datainversa     int_ano
 #>                         <int> <chr>                  <dttm>                <int>
@@ -197,10 +197,10 @@ ontl_get("dprf_acidenterodoviafederal", int_ano = 2025, max_rows = 2)
 #> #   vhr_classificacaoacidente <chr>, vhr_fasedia <chr>, vhr_sentidovia <chr>, …
 ```
 
-The `rontl.requests_per_minute` option changes the pace.
+The `transportebr.requests_per_minute` option changes the pace.
 
 ```r
-options(rontl.requests_per_minute = 30)
+options(transportebr.requests_per_minute = 30)
 ```
 
 ## Download the full history
@@ -209,7 +209,7 @@ A few datasets have a file with every record. The catalog names it in `bulk_file
 
 
 ``` r
-catalog <- ontl_catalog()
+catalog <- tbr_catalog()
 catalog[!is.na(catalog$bulk_file), c("slug", "bulk_file")]
 #> # A tibble: 15 × 2
 #>    slug                                    bulk_file
@@ -231,13 +231,13 @@ catalog[!is.na(catalog$bulk_file), c("slug", "bulk_file")]
 #> 15 anp_precocombusttransprodovmm           285.csv
 ```
 
-`ontl_download()` saves the file and returns its path. Later calls reuse the saved file, unless you set `overwrite = TRUE`.
+`tbr_download()` saves the file and returns its path. Later calls reuse the saved file, unless you set `overwrite = TRUE`.
 
 
 ``` r
-path <- ontl_download("antaq_cargaconteinerizada")
+path <- tbr_download("antaq_cargaconteinerizada")
 #> ℹ Downloading '295.zip' from ONTL.
-cargo <- ontl_read_bulk(path)
+cargo <- tbr_read_bulk(path)
 cargo
 #> # A tibble: 21,865 × 6
 #>    Código  Mercadoria Conteineri…¹ Mercadoria Conteiner…² Código  Mercadoria C…³
@@ -263,10 +263,10 @@ Bulk files differ from the API in three ways.
 
 - Column names are in full Portuguese, such as `Peso Carga Conteinerizada`.
 - Dates stay as text, because each file writes them in its own format.
-- Files can be large: the vehicle fleet file has 7 GB. Use `n_max` in `ontl_read_bulk()` to read only the first rows.
+- Files can be large: the vehicle fleet file has 7 GB. Use `n_max` in `tbr_read_bulk()` to read only the first rows.
 
-Files are saved in `tools::R_user_dir("rontl", "cache")`. Set the `rontl.cache_dir` option to use another folder.
+Files are saved in `tools::R_user_dir("transportebr", "cache")`. Set the `transportebr.cache_dir` option to use another folder.
 
 ```r
-options(rontl.cache_dir = "/Volumes/external/ontl")
+options(transportebr.cache_dir = "/Volumes/external/ontl")
 ```

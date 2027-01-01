@@ -76,7 +76,7 @@ warn_precision <- function(values, column) {
         "Some values of {.field {column}} have too many digits for R to store exactly.",
         "i" = "Do not use this column to match or count records."
       ),
-      class = "rontl_warning_precision",
+      class = "transportebr_warning_precision",
       call = NULL
     )
   }

@@ -21,7 +21,7 @@ check_slug <- function(slug, call = rlang::caller_env()) {
     cli::cli_abort(
       c(
         "{.arg slug} must be the name of one dataset, such as {.val antt_pracaspedagio}.",
-        "i" = "Find the slug of a dataset with {.fun ontl_search}."
+        "i" = "Find the slug of a dataset with {.fun tbr_search}."
       ),
       call = call
     )

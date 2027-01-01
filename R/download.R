@@ -3,18 +3,18 @@
 #' Download the full-history file of a dataset
 #'
 #' Some datasets have a bulk file with every record, listed in the
-#' `bulk_file` column of [ontl_catalog()]. `ontl_download()` saves the file to
-#' disk, and [ontl_read_bulk()] reads it.
+#' `bulk_file` column of [tbr_catalog()]. `tbr_download()` saves the file to
+#' disk, and [tbr_read_bulk()] reads it.
 #'
 #' Files range from 1 MB to 7 GB. By default they are cached in
-#' `tools::R_user_dir("rontl", "cache")`. Set
-#' `options(rontl.cache_dir = "<folder>")` to use another folder, such as an
-#' external drive. To free the space, delete the file.
+#' `tools::R_user_dir("transportebr", "cache")`. Set
+#' `options(transportebr.cache_dir = "<folder>")` to use another folder, such
+#' as an external drive. To free the space, delete the file.
 #'
 #' ONTL updates these files in place. A cached file stays as it was
 #' downloaded until you ask for a new one with `overwrite = TRUE`.
 #'
-#' @inheritParams ontl_meta
+#' @inheritParams tbr_meta
 #' @param dir Folder where the file is saved, created if needed. `NULL` means
 #'   the cache folder.
 #' @param overwrite If `TRUE`, download the file again even when `dir`
@@ -24,13 +24,16 @@
 #'   `.csv` or `.zip`.
 #' @export
 #' @examplesIf interactive()
-#' path <- ontl_download("antaq_cargaconteinerizada")
-#' ontl_read_bulk(path)
-ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
+#' path <- tbr_download("antaq_cargaconteinerizada")
+#' tbr_read_bulk(path)
+tbr_download <- function(slug, dir = NULL, overwrite = FALSE) {
   check_slug(slug)
   check_flag(overwrite)
   if (is.null(dir)) {
-    dir <- getOption("rontl.cache_dir", tools::R_user_dir("rontl", "cache"))
+    dir <- getOption(
+      "transportebr.cache_dir",
+      tools::R_user_dir("transportebr", "cache")
+    )
   }
   check_string(dir)
 
@@ -57,7 +60,7 @@ ontl_download <- function(slug, dir = NULL, overwrite = FALSE) {
         "Could not delete the old file {.path {kept}}.",
         "i" = "Delete it yourself, or a later call may use it instead of the new one."
       ),
-      class = "rontl_warning_old_file"
+      class = "transportebr_warning_old_file"
     )
   }
   return(path)
@@ -85,9 +88,9 @@ find_bulk_file <- function(slug, call = rlang::caller_env()) {
     cli::cli_abort(
       c(
         "ONTL publishes no bulk file for {.val {slug}}.",
-        "i" = "Use {.fun ontl_get} to download its rows."
+        "i" = "Use {.fun tbr_get} to download its rows."
       ),
-      class = "rontl_error_no_bulk_file",
+      class = "transportebr_error_no_bulk_file",
       call = call
     )
   }
@@ -167,11 +170,11 @@ perform_to_file <- function(req, path) {
 
 #' Read a bulk file
 #'
-#' Reads a file saved by [ontl_download()]. Bulk files are
+#' Reads a file saved by [tbr_download()]. Bulk files are
 #' semicolon-separated and encoded in Windows-1252, and their column names
-#' differ from the ones [ontl_meta()] lists.
+#' differ from the ones [tbr_meta()] lists.
 #'
-#' The decimal mark varies between files, so rontl detects it for each
+#' The decimal mark varies between files, so transportebr detects it for each
 #' column. A column stays as text when the detection is not safe, for example
 #' when it mixes commas and points, holds codes with leading zeros, or could
 #' be using thousands separators (`"1.234"` and nothing clearer). Dates also
@@ -187,9 +190,9 @@ perform_to_file <- function(req, path) {
 #'   lines, `readr::problems()` lists them.
 #' @export
 #' @examplesIf interactive()
-#' path <- ontl_download("antaq_cargaconteinerizada")
-#' ontl_read_bulk(path, n_max = 100)
-ontl_read_bulk <- function(path, n_max = Inf) {
+#' path <- tbr_download("antaq_cargaconteinerizada")
+#' tbr_read_bulk(path, n_max = 100)
+tbr_read_bulk <- function(path, n_max = Inf) {
   check_string(path)
   if (!file.exists(path)) {
     cli::cli_abort("{.arg path} must be an existing file, not {.path {path}}.")

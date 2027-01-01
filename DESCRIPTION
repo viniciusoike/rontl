@@ -1,6 +1,5 @@
-Package: rontl
-Title: Access Data from Brazil's National Transport and Logistics
-    Observatory
+Package: transportebr
+Title: Access Brazilian Transport Data from the 'ONTL' Observatory
 Version: 0.1.0
 Authors@R: 
     person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
@@ -11,8 +10,8 @@ Description: Search the catalog of the National Transport and Logistics
     in Brazil. Rows are filtered on the server, and full-history files are
     cached on disk.
 License: MIT + file LICENSE
-URL: https://github.com/viniciusoike/rontl
-BugReports: https://github.com/viniciusoike/rontl/issues
+URL: https://github.com/viniciusoike/transportebr
+BugReports: https://github.com/viniciusoike/transportebr/issues
 Depends: 
     R (>= 4.1.0)
 Encoding: UTF-8
